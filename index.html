@@ -36,54 +36,168 @@ th,td{border:1px solid var(--ln);padding:6px 9px;text-align:left;vertical-align:
 a{color:var(--ac)}sup{font:11px system-ui}
 button{font:14px system-ui;padding:6px 12px;border-radius:6px;border:1px solid var(--ln);background:var(--card);color:var(--fg);cursor:pointer}
 @media(max-width:820px){nav{position:static;width:auto;border:0;border-bottom:1px solid var(--ln)}main{margin:0;padding:20px 16px 60px}}
+
+/* figures */
+figure{margin:18px 0}figure svg{width:100%;height:auto;display:block;border:1px solid var(--ln);border-radius:10px;background:var(--card)}
+figcaption{font:13px/1.45 system-ui,sans-serif;color:var(--mut);margin-top:6px;max-width:80ch}
+.sv text{fill:var(--fg);font:13px system-ui,sans-serif}.sv .sm{font-size:11px;fill:var(--mut)}.sv .b{font-weight:600}
+.sv .bx{fill:var(--bg);stroke:var(--ln);stroke-width:1.5}.sv .bxa{fill:var(--acbg);stroke:var(--ac);stroke-width:1.5}
+.sv .ln{stroke:var(--mut);stroke-width:1.6;fill:none}.sv .lna{stroke:var(--ac);stroke-width:2.2;fill:none}
+.sv .ac{fill:var(--ac)}.sv .or{fill:#e07b00}.sv .bl{fill:#2f6fd0}.sv .gr{fill:#2e9a4b}.sv .rd{fill:#d23c3c}
+.sv .sbl{stroke:#2f6fd0}.sv .sgr{stroke:#2e9a4b}.sv .sor{stroke:#e07b00}.sv .spu{stroke:#7a52c7}
+.sv .hl{fill:none;stroke:#e07b00;stroke-width:3}
+/* code blocks with copy button */
+.code{position:relative;margin:12px 0}.code pre{margin:0;padding-right:70px}
+.code .cb{position:sticky;top:8px;float:right;margin:6px 6px -40px 0;z-index:2;font:12px system-ui;padding:3px 10px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.code .cb.ok{background:var(--acbg);border-color:var(--ac)}
+.codehead{font:12px system-ui,sans-serif;color:var(--mut);margin:16px 0 -6px}.codehead b{color:var(--fg)}
+a.cite{text-decoration:none;font:11px system-ui;vertical-align:super;padding:0 1px}
+a.cite:hover{text-decoration:underline}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:820px){.two{grid-template-columns:1fr}}
+h3 .tag{font:12px system-ui;background:var(--acbg);color:var(--ac);padding:2px 8px;border-radius:10px;margin-left:8px;vertical-align:middle}
+.partA,.partB{border-top:3px solid var(--ac);margin-top:28px;padding-top:4px}
 </style></head><body>
 <nav>
 <h1>Real-time MEG notes</h1><small>MEGIN · FieldTrip · MATLAB first</small><div style="height:10px"></div>
 <a href="#p0"><b>00</b>Start here</a>
 <a href="#p1"><b>01</b>Principle: the buffer</a>
 <a href="#p2"><b>02</b>Start streaming</a>
-<a href="#p3"><b>03</b>Delay &amp; jitter</a>
-<a href="#p4"><b>04</b>MATLAB scripts</a>
+<a href="#p3"><b>03</b>MATLAB scripts</a>
+<a href="#p4"><b>04</b>Delay &amp; jitter</a>
 <a href="#p5"><b>05</b>What to compute online</a>
 <a href="#p6"><b>06</b>Misc &amp; Python later</a>
 <a href="#p7"><b>07</b>Sources</a>
 <a href="#p8"><b>08</b>Contribute &amp; change log</a>
 <div style="margin-top:14px"><button onclick="tg()">Light / dark</button></div>
+<p><small>Last updated 7 Dec 2026</small></p>
 </nav>
 <main>
 
-<section id="p0"><h2>00 · Start here</h2><p class="lead">A beginner’s map of how data leave the MEGIN scanner and reach your MATLAB code fast enough to act on.</p>
-<p>“Real-time” here means: while the subject is still in the scanner, a program reads the newest few hundred milliseconds of MEG data, computes something (a power value, a frequency, a phase), and possibly triggers something (a stimulus). The whole site follows that one chain:</p>
-<div class="chain"><div>MEG sensors + DSPs<i>28-sample packets</i></div><div>Acquisition PC<i>Go / Stop / Record</i></div><div><code>neuromag2ft</code><i>chunks of N samples</i></div><div>FieldTrip buffer<i>TCP, port 1972</i></div><div>MATLAB<i>poll, read, compute</i></div><div>Stimulus / output<i>PTB + trigger</i></div></div>
+<!-- ===================================================================== 00 -->
+<section id="p0"><h2>00 · Start here</h2><p class="lead">The whole real-time chain on one page: from a magnetic field at the sensors to a stimulus on the screen, and back to the brain.</p>
+
+<p>“Real-time” means that while the participant is still in the scanner, a program reads the newest fraction of a second of MEG data, computes something from it (a power value, a frequency, a phase, a head position) and, if needed, acts on it (shows a stimulus, gives feedback, sends a trigger). Everything on this site is a detail of the six stages below.</p>
+
+<figure>
+<svg class="sv" viewBox="0 0 900 300" role="img" aria-label="Animated pipeline: MEG acquisition, neuromag2ft, FieldTrip buffer, MATLAB, trigger output, stimulus">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor" style="fill:var(--mut)"/></marker></defs>
+<g>
+<rect class="bx" x="10" y="20" width="130" height="150" rx="10"/><text x="20" y="44" class="b">① MEG (MEGIN)</text><text x="20" y="62" class="sm">sensors + DSPs sample</text><text x="20" y="76" class="sm">306 channels, e.g. 1 kHz</text>
+<circle cx="75" cy="120" r="30" class="bx"/><circle cx="75" cy="120" r="16" class="bxa"/>
+<rect class="bx" x="158" y="20" width="130" height="150" rx="10"/><text x="168" y="44" class="b">② neuromag2ft</text><text x="168" y="62" class="sm">collects samples into</text><text x="168" y="76" class="sm">chunks (≥ 28 samples)</text>
+<rect x="173" y="110" width="100" height="18" rx="4" class="bx"/><rect x="173" y="110" width="0" height="18" rx="4" class="ac" opacity=".75"><animate attributeName="width" values="0;100;0" keyTimes="0;0.97;1" dur="1s" repeatCount="indefinite"/></rect><text x="173" y="146" class="sm">chunk filling…</text>
+<rect class="bx" x="306" y="20" width="130" height="150" rx="10"/><text x="316" y="44" class="b">③ FieldTrip buffer</text><text x="316" y="62" class="sm">ring buffer, TCP port</text><text x="316" y="76" class="sm">1972; holds recent data</text>
+<ellipse cx="371" cy="100" rx="30" ry="8" class="bxa"/><path d="M341,100v40a30,8 0 0 0 60,0v-40" class="bxa"/><ellipse cx="371" cy="120" rx="30" ry="8" fill="none" stroke="var(--ac)"/>
+<rect class="bxa" x="454" y="20" width="140" height="150" rx="10"/><text x="464" y="44" class="b">④ MATLAB</text><text x="464" y="62" class="sm">wait → read newest data</text><text x="464" y="76" class="sm">→ compute → decide</text>
+<rect x="472" y="95" width="104" height="52" rx="5" class="bx"/><path d="M478,121 q12,-22 24,0 t24,0 t24,0 t24,0" class="lna"/><line x1="560" y1="98" x2="560" y2="144" stroke="#d23c3c" stroke-dasharray="3 3"/>
+<rect class="bx" x="612" y="20" width="130" height="150" rx="10"/><text x="622" y="44" class="b">⑤ Output</text><text x="622" y="62" class="sm">trigger / command to</text><text x="622" y="76" class="sm">stimulus PC, MEG, device</text>
+<rect x="642" y="108" width="70" height="26" rx="5" class="bx"/><circle id="led" cx="677" cy="121" r="6" class="or" opacity=".2"/>
+<rect class="bx" x="760" y="20" width="130" height="150" rx="10"/><text x="770" y="44" class="b">⑥ Stimulus</text><text x="770" y="62" class="sm">appears at the next</text><text x="770" y="76" class="sm">screen refresh</text>
+<rect x="785" y="95" width="80" height="55" rx="4" fill="#111" stroke="var(--ln)"/><text id="plus" x="825" y="130" text-anchor="middle" style="fill:#fff;font-size:26px" opacity="0">+</text>
+<g style="color:var(--mut)"><line x1="140" y1="95" x2="156" y2="95" class="ln" marker-end="url(#ar)"/><line x1="288" y1="95" x2="304" y2="95" class="ln" marker-end="url(#ar)"/><line x1="436" y1="95" x2="452" y2="95" class="ln" marker-end="url(#ar)"/><line x1="594" y1="95" x2="610" y2="95" class="ln" marker-end="url(#ar)"/><line x1="742" y1="95" x2="758" y2="95" class="ln" marker-end="url(#ar)"/></g>
+<!-- stream of samples 1->2 -->
+<g class="ac"><circle r="3.5"><animateMotion path="M100,200 L215,200" dur="1s" repeatCount="indefinite"/></circle><circle r="3.5"><animateMotion path="M100,200 L215,200" dur="1s" begin="0.25s" repeatCount="indefinite"/></circle><circle r="3.5"><animateMotion path="M100,200 L215,200" dur="1s" begin="0.5s" repeatCount="indefinite"/></circle><circle r="3.5"><animateMotion path="M100,200 L215,200" dur="1s" begin="0.75s" repeatCount="indefinite"/></circle></g>
+<!-- chunk packet 2->3->4 -->
+<rect x="-14" y="-8" width="28" height="16" rx="3" class="bl" opacity="0"><animate id="pk" attributeName="opacity" values="1;1" dur="0.9s" begin="1s;pk.end+2.1s"/><animateMotion path="M225,200 L520,200" dur="0.9s" begin="1s;pk.end+2.1s" fill="freeze"/></rect>
+<!-- trigger 4->5->6 -->
+<circle r="6" class="or" opacity="0"><animate id="tr" attributeName="opacity" values="1;1" dur="0.7s" begin="pk.end+0.3s"/><animateMotion path="M530,200 L825,200" dur="0.7s" begin="pk.end+0.3s" fill="freeze"/></circle>
+<animate xlink:href="#led" attributeName="opacity" values="1;1;.2" dur="0.4s" begin="tr.begin+0.3s"/>
+<animate xlink:href="#plus" attributeName="opacity" values="1;1;0" dur="0.8s" begin="tr.end+0.05s"/>
+<line x1="20" y1="222" x2="880" y2="222" class="ln" stroke-dasharray="2 4"/>
+<text x="20" y="245" class="sm">samples (dots) arrive continuously</text><text x="230" y="245" class="sm">a full chunk (blue) is sent to the buffer and read by MATLAB</text><text x="610" y="245" class="sm">a decision becomes a trigger (orange)</text>
+<text x="20" y="275" class="b" style="fill:#2f6fd0">t1: data availability ①→④</text><text x="420" y="275" class="b" style="fill:#2e9a4b">t2: computing ④</text><text x="640" y="275" class="b" style="fill:#e07b00">t3: output + display ⑤→⑥</text>
+</g></svg>
+<figcaption>Figure 0.1 · The real-time pipeline, redrawn from your Fig1 and animated. Each loop of the animation is one decision. The three coloured delays are measured on page 04.</figcaption>
+</figure>
+
+<h3>The six stages in words</h3>
+<div class="wrapx"><table><tr><th>#</th><th>Stage</th><th>What happens</th><th>Tool</th><th>Page</th></tr>
+<tr><td>①</td><td>Acquisition</td><td>The MEGIN system samples all channels, including the trigger channel <code>STI101</code> and the cHPI coil signals. The DSPs hand samples on in packets of about 28 samples [S5].</td><td>MEGIN acquisition (Go / Record raw)</td><td>02</td></tr>
+<tr><td>②</td><td>Streaming</td><td>A small C program on the acquisition computer copies the data into a FieldTrip buffer, in chunks of the size you choose.</td><td><code>neuromag2ft --chunksize 30</code></td><td>02</td></tr>
+<tr><td>③</td><td>Buffering</td><td>The buffer keeps the most recent data, so MATLAB can be busy without losing samples [S1].</td><td>FieldTrip buffer</td><td>01</td></tr>
+<tr><td>④</td><td>Processing</td><td>MATLAB waits for a new chunk, reads the newest window, computes a value and decides.</td><td><code>ft_read_header</code>, <code>ft_read_data</code></td><td>03, 05</td></tr>
+<tr><td>⑤</td><td>Output</td><td>The decision leaves MATLAB as a trigger or a command to the stimulus program or another device [S12].</td><td>parallel port, DIO card, trigger box</td><td>03, 04</td></tr>
+<tr><td>⑥</td><td>Stimulus or feedback</td><td>The participant sees (or hears) the result. A screen can only change at its next refresh.</td><td>Psychtoolbox, photodiode check</td><td>04</td></tr></table></div>
+
+<h3>Open loop and closed loop</h3>
+<div class="two">
+<figure style="margin:0">
+<svg class="sv" viewBox="0 0 420 300" role="img" aria-label="Closed loop: brain, MEG, computer, stimulus, back to brain">
+<circle cx="210" cy="150" r="105" fill="none" class="ln" stroke-dasharray="4 5"/>
+<rect class="bxa" x="150" y="18" width="120" height="44" rx="8"/><text x="210" y="45" text-anchor="middle" class="b">participant’s brain</text>
+<rect class="bx" x="300" y="128" width="112" height="44" rx="8"/><text x="356" y="148" text-anchor="middle">MEG → buffer</text><text x="356" y="164" text-anchor="middle" class="sm">①②③</text>
+<rect class="bx" x="150" y="238" width="120" height="44" rx="8"/><text x="210" y="258" text-anchor="middle">MATLAB</text><text x="210" y="274" text-anchor="middle" class="sm">compute + decide ④</text>
+<rect class="bx" x="8" y="128" width="112" height="44" rx="8"/><text x="64" y="148" text-anchor="middle">stimulus /</text><text x="64" y="164" text-anchor="middle">feedback ⑤⑥</text>
+<circle r="7" class="or"><animateMotion dur="4s" repeatCount="indefinite" path="M210,45 A105,105 0 0 1 315,150 A105,105 0 0 1 210,255 A105,105 0 0 1 105,150 A105,105 0 0 1 210,45"/></circle>
+<text x="210" y="146" text-anchor="middle" class="b">closed loop</text><text x="210" y="164" text-anchor="middle" class="sm">the brain’s state changes</text><text x="210" y="178" text-anchor="middle" class="sm">what it is shown next</text>
+</svg></figure>
+<div>
+<p><b>Open loop (monitoring).</b> Data are read and displayed, but nothing is fed back to the participant automatically. Examples: the signal viewer, the online power spectrum, and the head-movement monitor (page 05, part A). This is the place to start.</p>
+<p><b>Closed loop.</b> The computed value changes what the participant experiences: neurofeedback, a brain–computer interface (BCI), or a stimulus timed to a brain state such as alpha phase (page 05, part B) [S12].</p>
+<p>FieldTrip describes two ways to run the processing step [S12]:</p>
+<ul><li><b>Continuous</b>: loop, check for new data, process it, repeat. Example: <code>ft_realtime_powerestimate</code>.</li><li><b>Triggered</b>: wait for an event (a trigger), then process the data around it. Examples: <code>ft_realtime_average</code>, <code>ft_realtime_classification</code>.</li></ul>
+</div></div>
+
+<h3>Four habits that save a lot of time</h3>
+<ol class="steps">
+<li><b>Simulate before you scan.</b> <code>ft_realtime_signalproxy</code> writes fake signals into a buffer, and <code>ft_realtime_fileproxy</code> replays a recorded file as if it were live [S12]. Every script on page 03 runs against them.</li>
+<li><b>One job per MATLAB session.</b> The writer (or proxy) runs in one session and the analysis in another, possibly on another computer [S12].</li>
+<li><b>Start with power, not phase.</b> Power exercises the whole chain with little timing risk. Phase is the hardest quantity to get right (page 05).</li>
+<li><b>Measure the timing on your own system.</b> Published delays come from other labs and often from a different vendor (page 04).</li></ol>
+
 <h3>Reading order</h3>
-<ol class="steps"><li><b>Principle</b>: why a “buffer” sits in the middle (01).</li><li><b>Start streaming</b>: the operator routine at the scanner (02).</li><li><b>Delay and jitter</b>: how late, and how variable, is the data (03).</li><li><b>Scripts</b>: viewer, power monitor, a polling loop (04).</li><li><b>What to compute</b>: power, frequency or phase, and which is worth the effort (05).</li><li><b>Misc</b>: Python later, open questions, glossary (06). Sources in 07.</li></ol>
-<div class="box tip"><b>Reorganised from your plan.</b> Your five parts are kept, with two changes: the “jitter and outside sources” material is split between 03 (measuring) and 04 (scripts), and online phase estimation is its own page (05) because it is only one of several things you can compute online, as suggested in <code>suggestion.md</code>.</div>
-<div class="box warn"><b>Two things to check before trusting any number here.</b><br>1) The FieldTrip page for Neuromag says <code>neuromag2ft</code> has issues with the MEGIN TRIUX neo and recommends an LSL-based interface instead [S5]. Your 2022 manual uses <code>neuromag2ft</code> on a Linux machine named “sinuhe”, so confirm which system and software version you actually have.<br>2) <code>Real-time_phase_estimation.md</code> and <code>suggestion.md</code> are AI-written. I marked what is not independently verified with “unverified”.</div>
+<ol class="steps"><li><b>01 Principle</b>: why a buffer sits in the middle.</li><li><b>02 Start streaming</b>: the operator routine at the scanner.</li><li><b>03 MATLAB scripts</b>: a complete loop from reading the buffer to closing the loop.</li><li><b>04 Delay and jitter</b>: how to measure t1, t2 and t3 in a real experiment.</li><li><b>05 What to compute online</b>: head movement monitoring, then BCI and neurofeedback.</li><li><b>06 Misc</b>: Python later, open questions, glossary. Sources in 07.</li></ol>
+
+<div class="box warn"><b>Two things to check before trusting any number here.</b><br>1) FieldTrip’s Neuromag page says <code>neuromag2ft</code> has issues with the MEGIN TRIUX neo and recommends an LSL-based interface instead [S5]. Confirm which system and software version you have.<br>2) <code>Real-time_phase_estimation.md</code> and <code>suggestion.md</code> are AI-written. Content taken from them is marked “unverified”.</div>
 <div class="pg"><span></span><a href="#p1">01 Principle →</a></div></section>
 
+<!-- ===================================================================== 01 -->
 <section id="p1"><h2>01 · Principle: the buffer</h2><p class="lead">Why you do not read the amplifier directly.</p>
 <h3>The problem</h3>
 <p>MATLAB runs one thing at a time. If it spends 200 ms computing an FFT, new samples arriving during those 200 ms could be lost. The operating system keeps network data for a while, but nobody guarantees for how long [S1].</p>
 <h3>The solution: a waiting room</h3>
-<p>The FieldTrip buffer is a small server that receives data from the acquisition side in small blocks and keeps them while your program is busy. Your MATLAB code later asks, “anything new?” and picks up what it missed [S1]. Think of a conveyor belt with a bounded length.</p>
-<div class="chain"><div>Writer<i>acquisition software</i></div><div>Buffer<i>header · samples · events</i></div><div>Reader 1<i>MATLAB: power</i></div><div>Reader 2<i>viewer</i></div></div>
+<p>The FieldTrip buffer is a small server that receives data from the acquisition side in small blocks and keeps them while your program is busy. Your MATLAB code later asks, “anything new?” and picks up what it missed [S1].</p>
+<figure>
+<svg class="sv" viewBox="0 0 700 280" role="img" aria-label="Animated ring buffer with a writer and a reader">
+<g transform="translate(150,140)">
+<circle r="100" fill="none" stroke="var(--ln)" stroke-width="26"/>
+<circle r="100" fill="none" stroke="var(--mut)" stroke-width="26" stroke-dasharray="2 24.18" opacity=".5"/>
+<g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="8s" repeatCount="indefinite"/>
+<path d="M0,-100 A100,100 0 0 0 -86.6,-50" fill="none" stroke="var(--ac)" stroke-width="26" opacity=".85"/>
+<path d="M-86.6,-50 A100,100 0 0 0 -86.6,50" fill="none" stroke="var(--ac)" stroke-width="26" opacity=".45"/>
+<path d="M-86.6,50 A100,100 0 0 0 0,100" fill="none" stroke="var(--ac)" stroke-width="26" opacity=".2"/>
+<circle cx="0" cy="-100" r="9" class="or"/>
+<circle cx="-50" cy="-86.6" r="7" class="bl"/>
+</g>
+<text x="0" y="-6" text-anchor="middle" class="b">ring buffer</text><text x="0" y="12" text-anchor="middle" class="sm">≈10 min at 1 kHz</text>
+</g>
+<circle cx="330" cy="70" r="9" class="or"/><text x="348" y="75">writer (neuromag2ft) adds the newest chunk</text>
+<circle cx="330" cy="110" r="7" class="bl"/><text x="348" y="115">reader (MATLAB) picks up the newest window</text>
+<rect x="321" y="142" width="18" height="12" class="ac" opacity=".85"/><text x="348" y="153">recent data: can still be read</text>
+<rect x="321" y="178" width="18" height="12" fill="var(--ln)"/><text x="348" y="189">oldest data: overwritten next</text>
+<text x="330" y="230" class="sm">A slow reader falls behind but loses nothing, as long as it</text><text x="330" y="246" class="sm">catches up before the writer comes round again.</text>
+</svg>
+<figcaption>Figure 1.1 · The buffer is a ring. The writer keeps going round; readers can be a little behind. The ≈10-minute capacity is FieldTrip’s figure for default settings at 1 kHz [S12].</figcaption></figure>
 <h3>Three kinds of content</h3>
 <table><tr><th>Item</th><th>What it is</th><th>MATLAB call</th></tr>
 <tr><td>Header</td><td>Sampling rate, channel count and names, number of samples so far</td><td><code>ft_read_header</code></td></tr>
 <tr><td>Samples</td><td>The signal itself, channels × time</td><td><code>ft_read_data</code></td></tr>
 <tr><td>Events</td><td>Triggers or markers with a sample number</td><td><code>ft_read_event</code></td></tr></table>
+<div class="box warn"><b>MEGIN detail.</b> As far as the <code>neuromag2ft</code> source code shows, it writes samples and header information but no buffer events [S19]. Triggers therefore have to be found in the samples of <code>STI101</code> (page 04 shows how). CTF’s <code>acq2ftx</code> does write events, which is why some FieldTrip examples use <code>ft_read_event</code> [S6].</div>
 <h3>Useful properties</h3>
-<ul><li>Many programs can read at once, even on different computers [S1].</li><li>The buffer is a ring: when it fills, old data are overwritten, so you cannot always read back to sample 1 [S2].</li><li>Clients exist for MATLAB, C/C++, Java and Python. Python is client-only [S3], which matters for the “Python later” plan.</li><li>The writer can flush the buffer, which is what happens when a new run starts [S1].</li></ul>
+<ul><li>Many programs can read at once, even on different computers [S1].</li><li>When the ring fills, old data are overwritten, so you cannot always read back to sample 1 [S2].</li><li>Clients exist for MATLAB, C/C++, Java and Python. Python is client-only [S3], which matters for the “Python later” plan.</li><li>The writer can flush the buffer, which is what happens when a new run starts [S1].</li><li>A reader can wait (“block”) until new samples exist instead of asking repeatedly [S18]. The scripts on page 03 use this.</li></ul>
 <h3>Is it fast enough?</h3>
-<p>The buffer’s own speed is rarely your bottleneck. FieldTrip’s benchmark reports it moving hundreds of thousands of samples per second on old hardware, and local connections are faster and steadier than remote ones [S4]. The delay you will notice comes from block size and acquisition, covered in 03.</p>
+<p>The buffer’s own speed is rarely your bottleneck. FieldTrip’s benchmark reports it moving hundreds of thousands of samples per second on old hardware, and local connections are faster and steadier than remote ones [S4]. The delay you will notice comes from chunk size and acquisition, covered in 04.</p>
 <div class="box"><b>Detail you can skip:</b> the wire protocol (<em>buffer_protocol</em>) and the C reference implementation matter only if you write your own server or client [S3].</div>
 <div class="pg"><a href="#p0">← 00</a><a href="#p2">02 Start streaming →</a></div></section>
 
+<!-- ===================================================================== 02 -->
 <section id="p2"><h2>02 · Start streaming</h2><p class="lead">The routine at the MEGIN acquisition computer, based on the operator manual.</p>
 <h3>A. Try it without the scanner (recommended first)</h3>
 <p>FieldTrip ships small programs: start <code>buffer</code>, then <code>sine2ft</code> (a fake amplifier), then <code>viewer</code>. Click start in <code>sine2ft</code>, connect in the viewer, and you see a sine wave streaming. Then, in MATLAB [S2]:</p>
 <pre>hdr = ft_read_header('buffer://localhost:1972')   % run repeatedly
 hdr.nSamples   % should keep growing</pre>
+<p>A MATLAB-only alternative is <code>ft_realtime_signalproxy</code>, shown at the top of page 03.</p>
 <h3>B. At the scanner: per-run routine (rtMEG manual)</h3>
 <ol class="steps">
 <li>Open a terminal in <code>/home/neuromag/fieldtrip-20121231/realtime/src/acquisition/neuromag/bin/x86_64pc-linux-gnu</code> (right-click → Open Terminal Here) and wait for the experimenter.</li>
@@ -95,25 +209,514 @@ hdr.nSamples   % should keep growing</pre>
 <div class="box warn"><b>Why Ctrl-C matters.</b> <code>neuromag2ft</code> temporarily changes the acquisition computer’s buffer length and restores it on exit. If it crashes, <code>--fixchunksize</code> resets it [S5].</div>
 <div class="box warn"><b>A discrepancy to resolve.</b> The AI notes advise 5–10 ms chunks to cut jitter (unverified). The rtMEG documentation says the DSPs deliver 28 samples per packet and that values under 28 are unwise; the authors ran 29 with a delay under 50 ms [S5], and your manual also forbids going below 28. So at 1000 Hz, ≈28–30 ms is the practical floor. Plan around that.</div>
 <h3>Tips from the sources</h3>
-<ul><li>Smaller chunk = less delay but more load on the acquisition computer. Closing the Acquisition visualizer window reportedly helps with small chunks [S5].</li><li>Your manual recommends restarting rtMEG every run, and recalls streaming failing after about 10 minutes (a recollection, not a tested limit).</li><li>Reading from another computer: give the reader the acquisition computer’s name and port (e.g. <code>buffer://sinuhe:1972</code>); firewalls must allow the port [S5].</li></ul>
-<h3>C. Internal trigger generator (for timing tests)</h3>
-<p>The scanner can produce its own pulses, which is handy for the delay tests in 03.</p>
-<ol class="steps"><li>In Acquisition: Change next to “External stimulus generation”.</li><li>Choose <b>Internal stimulus generation</b>.</li><li>Default settings: # = 1, length = 5 ms, ISI = 500 ms, then Ok.</li><li>After <b>Go</b>, click <b>Stimulate</b> to start the pulses; click again to stop.</li></ol>
-<div class="pg"><a href="#p1">← 01</a><a href="#p3">03 Delay &amp; jitter →</a></div></section>
+<ul><li>Smaller chunk = less delay but more load on the acquisition computer. Closing the Acquisition visualizer window reportedly helps with small chunks [S5].</li><li>Your manual recommends restarting rtMEG every run, and recalls streaming failing after about 10 minutes (a recollection, not a tested limit).</li><li>Reading from another computer: give the reader the acquisition computer’s name and port (e.g. <code>buffer://sinuhe:1972</code>); firewalls must allow the port [S5].</li><li><code>neuromag2ft</code> attaches the digitisation file (<code>isotrak</code>) to the buffer header [S19]. Head-movement monitoring needs it, so start <code>neuromag2ft</code> after the head digitisation is done (page 05).</li></ul>
+<p>The internal trigger generator, previously described here, is now on page 04, where it is used.</p>
+<div class="pg"><a href="#p1">← 01</a><a href="#p3">03 MATLAB scripts →</a></div></section>
 
-<section id="p3"><h2>03 · Delay &amp; jitter</h2><p class="lead">Two different problems: a constant lag you can subtract, and a wobble you cannot.</p>
-<ul><li><b>Delay (latency)</b>: how late on average. Measure it once, then compensate.</li><li><b>Jitter</b>: how much it varies trial to trial. This sets your precision.</li></ul>
-<h3>Where time is lost</h3>
-<div class="wrapx"><table><tr><th>Stage</th><th>Typical size</th><th>Fixed or variable</th></tr>
-<tr><td>DSP packets (28 samples)</td><td>≈28 ms at 1 kHz [S5]</td><td>variable</td></tr>
-<tr><td><code>neuromag2ft</code> chunk</td><td>= chunksize in ms</td><td>variable (0 to chunk)</td></tr>
-<tr><td>rtMEG end to end</td><td>under 50 ms at chunk 29 [S5]</td><td>both</td></tr>
-<tr><td>Your polling loop</td><td>1–a few ms; <code>ft_read_header</code> took ≈5.7 ms per call on old hardware [S6]</td><td>variable</td></tr>
-<tr><td>Your computation</td><td>measure it with <code>tic/toc</code></td><td>mostly fixed</td></tr>
-<tr><td>Waiting for the next screen refresh</td><td>0 to 16.7 ms at 60 Hz</td><td>variable</td></tr>
-<tr><td>Projector to light</td><td>≈9–10 ms measured at one MEG lab with PROPixx [S9]</td><td>mostly fixed</td></tr></table></div>
-<div class="box warn">Continuous head localisation (cHPI) made data arrive in bursts at the CTF lab, about 100 ms [S6]. That is a different vendor, but with cHPI on it is worth testing separately on your system (not verified for MEGIN).</div>
+<!-- ===================================================================== 03 -->
+<section id="p3"><h2>03 · MATLAB scripts</h2><p class="lead">From “see the data” to a complete loop that reads the buffer, computes, decides and closes the loop.</p>
+<p>Start MATLAB with FieldTrip on the path: <code>addpath('your/fieldtrip'); ft_defaults</code>. Every script below runs against a simulated source first. Each code box has a <b>Copy</b> button, and the full files are in the repository’s <code>scripts/</code> folder.</p>
+
+<h3>0 · A fake scanner for testing</h3>
+<p>Run this in a separate MATLAB session and leave it running. It writes filtered random signals into a local buffer at 1 kHz in 30 ms blocks, similar to <code>neuromag2ft --chunksize 30</code> [S9, S12].</p>
+<pre>cfg = [];
+cfg.channel   = {'O1','Oz','O2','P3','Pz','P4'};   % fake channel names
+cfg.fsample   = 1000;          % Hz
+cfg.blocksize = 0.03;          % seconds per block (30 samples)
+cfg.target.dataset = 'buffer://localhost:1972';
+ft_realtime_signalproxy(cfg)</pre>
+<p>To replay a real recording at its original speed instead, use <code>ft_realtime_fileproxy</code> with <code>cfg.source.dataset</code> set to a FIF file [S12].</p>
+
+<h3>1 · Look at the data: ready-made viewers</h3>
+<pre>% signal viewer, updates every second [S9]
+cfg = []; cfg.blocksize = 1; cfg.dataset = 'buffer://localhost:1972';
+ft_realtime_signalviewer(cfg)
+
+% online power spectrum [S10]
+cfg = []; cfg.blocksize = 1; cfg.foilim = [0 30];
+cfg.dataset = 'buffer://localhost:1972';
+ft_realtime_powerestimate(cfg)</pre>
+<p>At the scanner, point <code>cfg.dataset</code> at the acquisition computer, e.g. <code>'buffer://sinuhe:1972'</code>. FieldTrip suggests reading these two functions to see where your own analysis would go [S12].</p>
+
+<h3>2 · A complete loop, end to end <span class="tag">start here</span></h3>
+<figure>
+<svg class="sv" viewBox="0 0 900 210" role="img" aria-label="Flowchart of the real-time loop">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--mut)"/></marker></defs>
+<rect class="bx" x="20" y="14" width="150" height="40" rx="8"/><text x="95" y="39" text-anchor="middle">1–3 connect, set up</text>
+<line x1="95" y1="54" x2="95" y2="80" class="ln" marker-end="url(#ar2)"/>
+<g>
+<rect class="bxa" x="20" y="84" width="120" height="50" rx="8"/><text x="80" y="106" text-anchor="middle" class="b">4a wait</text><text x="80" y="123" text-anchor="middle" class="sm">for a new chunk</text>
+<rect class="bxa" x="165" y="84" width="120" height="50" rx="8"/><text x="225" y="106" text-anchor="middle" class="b">4b read</text><text x="225" y="123" text-anchor="middle" class="sm">newest window</text>
+<rect class="bxa" x="310" y="84" width="120" height="50" rx="8"/><text x="370" y="106" text-anchor="middle" class="b">4c compute</text><text x="370" y="123" text-anchor="middle" class="sm">e.g. alpha power</text>
+<rect class="bxa" x="455" y="84" width="120" height="50" rx="8"/><text x="515" y="106" text-anchor="middle" class="b">4d decide</text><text x="515" y="123" text-anchor="middle" class="sm">above threshold?</text>
+<rect class="bxa" x="600" y="84" width="120" height="50" rx="8"/><text x="660" y="106" text-anchor="middle" class="b">4e act</text><text x="660" y="123" text-anchor="middle" class="sm">trigger + feedback</text>
+<rect class="bxa" x="745" y="84" width="120" height="50" rx="8"/><text x="805" y="106" text-anchor="middle" class="b">4f log</text><text x="805" y="123" text-anchor="middle" class="sm">times, values</text>
+<line x1="140" y1="109" x2="163" y2="109" class="ln" marker-end="url(#ar2)"/><line x1="285" y1="109" x2="308" y2="109" class="ln" marker-end="url(#ar2)"/><line x1="430" y1="109" x2="453" y2="109" class="ln" marker-end="url(#ar2)"/><line x1="575" y1="109" x2="598" y2="109" class="ln" marker-end="url(#ar2)"/><line x1="720" y1="109" x2="743" y2="109" class="ln" marker-end="url(#ar2)"/>
+<path d="M805,134 V170 H80 V138" class="ln" marker-end="url(#ar2)"/><text x="440" y="164" text-anchor="middle" class="sm">repeat every update (e.g. 100 ms) until the run ends → 5 clean up</text>
+<rect class="hl" x="16" y="80" width="128" height="58" rx="10"><animate attributeName="x" values="16;161;306;451;596;741" calcMode="discrete" dur="3s" repeatCount="indefinite"/></rect>
+</g>
+<text x="200" y="39" class="sm">t2 is the time from the end of “wait” to the end of “act”.</text>
+</svg>
+<figcaption>Figure 3.1 · The structure of <code>rt_minimal_loop.m</code>. The numbers match the comments in the script.</figcaption></figure>
+<p>This script is the smallest thing that does the whole job. It waits for new data without busy polling (a <em>blocking</em> read [S18]), always reads the <em>newest</em> half second, computes relative alpha power, sets a threshold from the first 10 seconds, sends a trigger when power is high, shows a feedback bar, and saves a log, even if you stop it with Ctrl-C. It needs no toolbox beyond FieldTrip.</p>
+<div class="codehead"><b>rt_minimal_loop.m</b> · <a href="scripts/rt_minimal_loop.m" download>download .m</a></div><pre>%% rt_minimal_loop.m
+% A complete, minimal real-time loop:
+%   connect -&gt; wait for new data -&gt; read newest window -&gt; compute -&gt; decide
+%   -&gt; close the loop (trigger + on-screen feedback) -&gt; log -&gt; clean up
+%
+% Test it first with a simulated source (no scanner needed). In a SECOND
+% MATLAB session run:
+%   cfg = []; cfg.channel = {'O1','Oz','O2','P3','Pz','P4'};
+%   cfg.fsample = 1000; cfg.blocksize = 0.03;
+%   cfg.target.dataset = 'buffer://localhost:1972';
+%   ft_realtime_signalproxy(cfg)
+% At the scanner, set BUF to the acquisition computer, e.g.
+% 'buffer://&lt;acquisition-host&gt;:1972', after neuromag2ft is running.
+%
+% Needs: FieldTrip on the path. No other toolbox.
+
+%% 1. Settings (the only part you normally edit)
+BUF      = 'buffer://localhost:1972';
+CHANS    = 'MEGGRAD';     % channel group; later use a list of occipital channels
+WIN_S    = 0.5;           % analysis window (s)
+STEP_S   = 0.1;           % update interval (s); keep &gt;= one chunk
+BAND     = [8 12];        % band of interest (Hz)
+REF      = [1 40];        % reference band for relative power (Hz)
+CALIB_S  = 10;            % first seconds used to set the threshold
+RUN_S    = 60;            % total run time (s)
+TRIG_VAL = 8;             % trigger value sent when the condition is met
+OUTPUT   = 'print';       % 'print' (testing) or 'lpt' (parallel port, see rt_send_trigger)
+
+%% 2. Connect and read the header once
+ft_defaults;
+hdr  = ft_read_header(BUF, 'cache', true);
+fs   = hdr.Fs;
+win  = round(WIN_S  * fs);
+step = round(STEP_S * fs);
+chan = match_str(hdr.label, ft_channelselection(CHANS, hdr.label));
+if isempty(chan)                        % e.g. the simulated source has no MEG labels
+  warning('No "%s" channels found; using all channels.', CHANS);
+  chan = 1:hdr.nChans;
+end
+fprintf('Connected: %d channels at %g Hz; using %d channels.\n', hdr.nChans, fs, numel(chan));
+
+% things that do not change inside the loop are computed once
+taper = 0.5 - 0.5*cos(2*pi*(0:win-1)/(win-1));   % Hann window
+freq  = (0:win-1) * fs / win;
+inB   = freq &gt;= BAND(1) &amp; freq &lt;= BAND(2);
+inR   = freq &gt;= REF(1)  &amp; freq &lt;= REF(2);
+
+%% 3. Prepare the output side of the loop
+fig = figure('Name', 'Feedback', 'NumberTitle', 'off');
+hb  = bar(0); ylim([0 1]); ylabel('relative alpha power');
+hl  = yline(0, 'r--', 'threshold', 'Visible', 'off');
+maxN = ceil(RUN_S / STEP_S) + 10;
+logT = nan(maxN, 6);    % [toc, newest sample, value, fired, t2 (ms), samples behind]
+cleanup = onCleanup(@() save('rt_minimal_log.mat', 'logT', 'fs'));   % runs even after Ctrl-C
+
+%% 4. Main loop
+thr  = NaN;
+last = max(hdr.nSamples, win);          % newest sample already handled
+n    = 0;
+t0   = tic;
+while toc(t0) &lt; RUN_S &amp;&amp; ishandle(fig)
+  % 4a. WAIT until at least one new chunk exists (blocking, no busy polling)
+  try
+    ft_read_data(BUF, 'header', hdr, 'begsample', last+step, 'endsample', last+step, ...
+                 'chanindx', 1, 'blocking', true, 'timeout', 2);
+  catch
+    warning('No new data for 2 s. Is neuromag2ft running and acquisition on Go?');
+    break
+  end
+  tDetect = tic;                        % t2 starts here
+
+  % 4b. READ the newest window (always the most recent samples)
+  hdr = ft_read_header(BUF, 'cache', true);
+  e   = hdr.nSamples;
+  dat = ft_read_data(BUF, 'header', hdr, 'begsample', e-win+1, 'endsample', e, 'chanindx', chan);
+
+  % 4c. COMPUTE relative band power, averaged over channels
+  dat   = dat - mean(dat, 2);
+  P     = abs(fft(dat .* taper, [], 2)).^2;
+  value = sum(mean(P(:, inB), 1)) / sum(mean(P(:, inR), 1));
+
+  % 4d. DECIDE (calibrate the threshold during the first CALIB_S seconds)
+  n = n + 1;
+  if toc(t0) &lt; CALIB_S
+    fired = false;
+  else
+    if isnan(thr)
+      thr = median(logT(1:n-1, 3), 'omitnan');
+      hl.Value = thr;  hl.Visible = 'on';
+      fprintf('Threshold set to %.3f\n', thr);
+    end
+    fired = value &gt; thr;
+  end
+
+  % 4e. ACT: close the loop
+  if fired
+    rt_send_trigger(TRIG_VAL, OUTPUT);
+  end
+  hb.YData = value;                     % visual feedback (neurofeedback-style)
+  drawnow limitrate
+
+  % 4f. LOG
+  logT(n, :) = [toc(t0), e, value, fired, 1000*toc(tDetect), hdr.nSamples - e];
+  last = e;
+end
+
+%% 5. Clean up
+logT = logT(1:n, :);
+fprintf('Done: %d updates. t2 median %.1f ms, 95th pct %.1f ms.\n', n, ...
+        median(logT(:,5)), pct(logT(:,5), 95));
+clear cleanup                            % saves rt_minimal_log.mat
+
+%% ------------------------------------------------------------------------
+function rt_send_trigger(value, mode)
+% Replace the 'lpt' branch with your lab's trigger method (parallel port,
+% DIO card, USB trigger box, VPixx...). Measure its latency once (see 04).
+persistent io addr
+switch mode
+  case 'print'
+    fprintf('trigger %d at %s\n', value, datestr(now, 'HH:MM:SS.FFF'));
+  case 'lpt'                            % Windows + io64 (third-party MEX)
+    if isempty(io), io = io64; io64(io); addr = hex2dec('378'); end
+    io64(io, addr, value); pause(0.005); io64(io, addr, 0);   % 5 ms pulse
+end
+end
+
+function y = pct(x, p)
+% percentile without the Statistics Toolbox
+x = sort(x(~isnan(x)));  y = x(max(1, ceil(p/100*numel(x))));
+end</pre>
+<ul><li><b>Why read the newest window, not the next one?</b> If an iteration is slow, reading “the next chunk” makes you fall further and further behind. Jumping to the newest samples keeps the delay bounded; the last log column shows how far behind you were.</li><li><b>Averaging all gradiometers is a placeholder.</b> Use a list of occipital channels, or a spatial filter from a baseline recording (page 05).</li><li><b>Trigger output</b> is the part most labs do differently. The <code>rt_send_trigger</code> helper prints by default; replace its <code>'lpt'</code> branch with your method and measure its delay once (page 04).</li><li><b>Untested at the scanner.</b> The logic follows the FieldTrip loops [S2, S6, S10]; please run it against the simulator, then against <code>ft_realtime_fileproxy</code>, before a real session.</li></ul>
+
+<h3>3 · Online alpha power monitoring <span class="tag">coming</span></h3>
+<p>A complete alpha-power monitoring script will be added here when it is uploaded. Page 05 (part B) explains what it computes.</p>
+
+<h3>4 · Triggered mode and timing scripts</h3>
+<p>Scripts that react to a trigger in <code>STI101</code> (instead of looping continuously) are on page 04, because their first use is measuring delay: <code>rt_t1_echo.m</code>, <code>rt_t2_framework.m</code> and <code>rt_t3_photodiode.m</code>.</p>
+<div class="pg"><a href="#p2">← 02</a><a href="#p4">04 Delay &amp; jitter →</a></div></section>
+
+<!-- ===================================================================== 04 -->
+<section id="p4"><h2>04 · Delay &amp; jitter</h2><p class="lead">How late your loop is, how much that varies, and how to measure both in a real experiment.</p>
+<ul><li><b>Delay (latency)</b>: how late on average. Measure it once, then compensate.</li><li><b>Jitter</b>: how much it varies from trial to trial. This sets your precision.</li></ul>
+<p>The central aim is not the smallest possible delay, but a delay that is <b>low, predictable and well measured</b>.</p>
+
+<h3>Three consecutive delays</h3>
+<figure>
+<svg class="sv" viewBox="0 0 900 330" role="img" aria-label="Timing diagram with t1, t2, t3">
+<line x1="50" y1="130" x2="860" y2="130" class="ln"/>
+<rect x="335" y="105" width="90" height="50" fill="#2f6fd0" opacity=".12"/><rect x="740" y="105" width="80" height="50" fill="#e07b00" opacity=".12"/>
+<text x="380" y="172" text-anchor="middle" class="sm">spread ≈ 1 chunk + poll</text><text x="780" y="172" text-anchor="middle" class="sm">spread ≈ 1 refresh</text>
+<line x1="50" y1="88" x2="50" y2="150" stroke="#d23c3c" stroke-width="2"/><circle cx="50" cy="88" r="7" fill="none" stroke="#d23c3c" stroke-width="2"/>
+<text x="50" y="40" class="b" text-anchor="start">trigger in STI101</text><text x="50" y="58" class="sm">reference, MEG clock</text>
+<g><line x1="380" y1="88" x2="380" y2="150" stroke="#2f6fd0" stroke-width="2"/><circle cx="380" cy="88" r="7" fill="none" stroke="#2f6fd0" stroke-width="2"/>
+<animateTransform attributeName="transform" type="translate" values="0;-35;20;-10;40;-25;5" calcMode="discrete" dur="3.5s" repeatCount="indefinite"/></g>
+<text x="380" y="40" class="b" text-anchor="middle">MATLAB sees the sample</text><text x="380" y="58" class="sm" text-anchor="middle">wait returns</text>
+<line x1="520" y1="88" x2="520" y2="150" stroke="#2e9a4b" stroke-width="2"/><circle cx="520" cy="88" r="7" fill="none" stroke="#2e9a4b" stroke-width="2"/>
+<text x="540" y="40" class="b" text-anchor="middle">output command</text><text x="540" y="58" class="sm" text-anchor="middle">trigger / flip request</text>
+<g><line x1="780" y1="88" x2="780" y2="150" stroke="#e07b00" stroke-width="2"/><circle cx="780" cy="88" r="7" fill="none" stroke="#e07b00" stroke-width="2"/>
+<animateTransform attributeName="transform" type="translate" values="0;30;-20;10;-35;25;-5" calcMode="discrete" dur="3.5s" repeatCount="indefinite"/></g>
+<text x="800" y="40" class="b" text-anchor="middle">light on screen</text><text x="800" y="58" class="sm" text-anchor="middle">photodiode in MISC</text>
+<text x="215" y="122" text-anchor="middle" class="b" style="fill:#2f6fd0">t1 data availability</text>
+<text x="450" y="122" text-anchor="middle" class="b" style="fill:#2e9a4b">t2</text>
+<text x="650" y="122" text-anchor="middle" class="b" style="fill:#e07b00">t3 output + display</text>
+<path d="M50,205 H530" class="ln" stroke-width="2" style="stroke:#7a52c7"/><path d="M50,198v14M530,198v14" style="stroke:#7a52c7" stroke-width="2"/>
+<text x="290" y="228" text-anchor="middle" style="fill:#7a52c7" class="b">echo round trip R = t1 + t2 + t_out (both events in STI101)</text>
+<path d="M50,262 H780" class="ln" stroke-width="2" style="stroke:#7a52c7"/><path d="M50,255v14M780,255v14" style="stroke:#7a52c7" stroke-width="2"/>
+<text x="415" y="285" text-anchor="middle" style="fill:#7a52c7" class="b">T_total = t1 + t2 + t3 (trigger → photodiode, measured directly)</text>
+<text x="50" y="315" class="sm">Never zero: t1 always contains a fixed transport delay. Spreads (shaded) are what make the markers jump: that is jitter.</text>
+</svg>
+<figcaption>Figure 4.1 · Redrawn from the figure in your delay-estimation plan. Two changes: t1 no longer starts at 0 ms, because the transport delay is always there, and the round trip used to measure it is shown. No numbers are given on purpose; measure yours.</figcaption></figure>
+
+<div class="wrapx"><table><tr><th>Delay</th><th>From → to</th><th>What it contains</th><th>Fixed or variable</th></tr>
+<tr><td style="color:#2f6fd0"><b>t1</b> data availability</td><td>reference event in the MEG data → MATLAB detects the new samples</td><td>MEGIN acquisition and internal buffering (28-sample DSP packets [S5]); transmission; <code>neuromag2ft</code> chunking; writing to the buffer; MATLAB’s wait until its next check. The execution time of <code>ft_read_header</code> is only one part of this (≈5.7 ms per call on old hardware [S6]); the wait before the next check is another.</td><td>fixed part + up to one chunk + up to one poll interval</td></tr>
+<tr><td style="color:#2e9a4b"><b>t2</b> computation</td><td>MATLAB detects new data → issues the output command</td><td>reading with <code>ft_read_data</code>, filtering, artefact handling, feature extraction, phase estimation, decision logic, trigger generation.</td><td>mostly fixed, with occasional long outliers</td></tr>
+<tr><td style="color:#e07b00"><b>t3</b> output + display</td><td>output command → stimulus physically appears</td><td>trigger hardware latency (t_out), transmission, stimulus PC or projector processing, <b>waiting for the next refresh</b> (0–16.7 ms at 60 Hz), pixel response.</td><td>fixed lag + up to one refresh</td></tr></table></div>
+<p>If the three intervals share their start and end events, <b>T_total = t1 + t2 + t3</b>. That is true for the means. It is <b>not</b> true for the jitter: standard deviations do not add, and variances only add when the parts are independent. A slow poll can coincide with a slow MATLAB iteration, for example. So measure the end-to-end distribution directly and treat the component numbers as diagnostics.</p>
+<div class="box tip"><b>Report percentiles, not only the SD.</b> Give the mean, SD, median, 95th and 99th percentiles and the range. Operating-system and MATLAB hiccups produce rare long delays that an SD hides, and those are the trials that go wrong.</div>
+
+<h3>Why chunk arrival times alone cannot give t1</h3>
+<p>Logging when each chunk arrives tells you the spacing between arrivals, its jitter, and any merged or dropped chunks. It never tells you the <b>constant offset</b> between acquisition and arrival: a pipeline that delivers every 30 ms but 100 ms late has exactly the same arrival intervals as one that is 5 ms late. You need an event that is visible in the MEG data itself. Keep the chunk log anyway, because it is free; <code>rt_t1_echo.m</code> records it.</p>
+
+<h3>Internal trigger generator (a test signal)</h3>
+<p>The MEGIN acquisition software can produce its own pulses, which gives you a reference event in <code>STI101</code> without extra hardware (from the operator manual):</p>
+<ol class="steps"><li>In Acquisition: Change next to “External stimulus generation”.</li><li>Choose <b>Internal stimulus generation</b>.</li><li>Default settings: # = 1, length = 5 ms, ISI = 500 ms, then Ok.</li><li>After <b>Go</b>, click <b>Stimulate</b> to start the pulses; click again to stop.</li></ol>
+<div class="box warn"><b>Do not let the trigger lock to the chunks.</b> The trigger should fall at random points inside the chunks, otherwise you measure only one point of the 0-to-1-chunk spread and underestimate jitter. With ISI 500 ms and 30 ms chunks, the trigger can only ever land at 3 positions in a chunk (500 and 30 share a factor of 10). If the dialog allows it, use an ISI that shares no factor with the chunk size, such as 509 ms. Better still, send randomly timed triggers from the stimulus computer.</div>
+
+<h3>Code: estimating t1 (trigger echo)</h3>
+<p>The method follows FieldTrip’s evaluation [S6]: a trigger enters the recording, MATLAB detects it through the buffer and immediately sends an echo trigger back into the same channel. Offline, the difference between the two is measured entirely on the MEG clock, so no clocks need synchronising. Then <b>t1 = R − t2 − t_out</b>.</p>
+<div class="codehead"><b>rt_t1_echo.m</b> · <a href="scripts/rt_t1_echo.m" download>download .m</a></div><pre>%% rt_t1_echo.m  --  measure t1 (+ output latency) with a trigger echo
+% Idea: a trigger appears in STI101 -&gt; it travels through neuromag2ft and the
+% buffer -&gt; MATLAB detects it -&gt; MATLAB immediately sends an ECHO trigger
+% back into STI101. Offline, (echo sample - trigger sample)/Fs is measured
+% on the MEG clock only, so no clock synchronisation is needed:
+%       R = t1 + t2 + t_out      -&gt;      t1 = R - t2 - t_out
+% t2 is logged here (tiny, because nothing is computed); t_out is the
+% trigger hardware latency (measure once with an oscilloscope, or assume
+% ~0 for a parallel port / DIO card).
+%
+% Important for MEGIN: neuromag2ft streams samples, not buffer events, so we
+% look for rising edges in the STI101 samples ourselves (ft_read_event on the
+% buffer will not see them).
+%
+% Before running: start neuromag2ft, press Go, start Record raw, then run
+% this script, then start the trigger source (see "Internal trigger
+% generator" on this page). Analyse the saved FIF with rt_t1_analysis.m.
+
+%% Settings
+BUF      = 'buffer://localhost:1972';   % at the scanner: 'buffer://&lt;acquisition-host&gt;:1972'
+STI      = 'STI101';                    % combined trigger channel
+TRIG_IN  = 1;      % value of the incoming test trigger (check on your system)
+TRIG_OUT = 16;     % echo value; must be a line that is free and recorded
+N_TRIALS = 300;    % stop after this many detected triggers
+OUTPUT   = 'print';% 'print' while testing, 'lpt' at the scanner
+
+%% Connect
+ft_defaults;
+hdr = ft_read_header(BUF, 'cache', true);
+sti = find(strcmp(hdr.label, STI));
+assert(~isempty(sti), 'Channel %s not found in the buffer header.', STI);
+fs   = hdr.Fs;
+last = hdr.nSamples;                    % newest sample already handled
+prev = 0;                               % last STI value seen (for edge detection)
+
+% log of every chunk arrival (free jitter information) and every echo
+chunkLog = nan(1e5, 2);                 % [MATLAB time (s), nSamples]
+echoLog  = nan(N_TRIALS, 5);            % [trig sample, newest sample, t2 (ms), toc, samples after trig]
+nc = 0; ne = 0; t0 = tic;
+
+%% Loop: wait for each new chunk, scan it for a rising edge
+while ne &lt; N_TRIALS
+  try   % blocks until sample last+1 exists, i.e. until the next chunk arrives
+    ft_read_data(BUF, 'header', hdr, 'begsample', last+1, 'endsample', last+1, ...
+                 'chanindx', sti, 'blocking', true, 'timeout', 5);
+  catch
+    warning('No new data for 5 s; stopping.'); break
+  end
+  tArr = toc(t0);
+  hdr  = ft_read_header(BUF, 'cache', true);
+  e    = hdr.nSamples;
+  nc   = nc + 1;  chunkLog(nc, :) = [tArr, e];
+
+  x    = round(ft_read_data(BUF, 'header', hdr, 'begsample', last+1, 'endsample', e, 'chanindx', sti));
+  up   = find(diff([prev x]) &gt; 0);      % rising edges, including at the chunk border
+  prev = x(end);
+  for k = up
+    if x(k) == TRIG_IN                  % use bitand(x(k),TRIG_IN) if lines can overlap
+      tDet = tic;
+      rt_send_trigger(TRIG_OUT, OUTPUT);
+      ne = ne + 1;
+      echoLog(ne, :) = [last+k, e, 1000*toc(tDet), toc(t0), e-(last+k)];
+    end
+  end
+  last = e;
+end
+
+%% Save and quick look
+chunkLog = chunkLog(1:nc, :);  echoLog = echoLog(1:ne, :);
+save('rt_t1_log.mat', 'chunkLog', 'echoLog', 'fs');
+d = diff(chunkLog(:,2));  dt = 1000*diff(chunkLog(:,1));
+fprintf('%d chunks: size median %d samples; arrival interval median %.1f ms, SD %.1f ms\n', ...
+        nc, median(d), median(dt), std(dt));
+fprintf('%d echoes sent; t2 median %.2f ms\n', ne, median(echoLog(:,3)));
+% Column 5 tells you where the trigger fell inside its chunk. Age of the
+% NEWEST sample = age of trigger sample - column5/fs. If column 5 only takes
+% a few values, your trigger timing is locked to the chunks (see tip above).
+
+function rt_send_trigger(value, mode)
+persistent io addr
+switch mode
+  case 'print'
+    fprintf('echo %d\n', value);
+  case 'lpt'                            % Windows + io64; replace with your method
+    if isempty(io), io = io64; io64(io); addr = hex2dec('378'); end
+    io64(io, addr, value); pause(0.005); io64(io, addr, 0);
+end
+end</pre>
+<div class="codehead"><b>rt_t1_analysis.m</b> · <a href="scripts/rt_t1_analysis.m" download>download .m</a></div><pre>%% rt_t1_analysis.m  --  offline: trigger-to-echo delay on the MEG clock
+% Reads the raw FIF recorded during rt_t1_echo.m.
+DATASET  = 'echo_test_raw.fif';
+TRIG_IN  = 1;  TRIG_OUT = 16;
+MAX_LAG  = 0.3;                          % s; an echo later than this counts as missing
+T2_MS    = 0.1;                          % median t2 from rt_t1_log.mat
+TOUT_MS  = 0;                            % trigger hardware latency, if measured
+
+cfg = [];  cfg.dataset = DATASET;  cfg.channel = 'STI101';
+data = ft_preprocessing(cfg);
+fs   = data.fsample;
+x    = round(data.trial{1});
+on   = find(diff([0 x]) &gt; 0);           % rising edges
+val  = x(on);
+tIn  = on(val == TRIG_IN);
+tOut = on(bitand(val, TRIG_OUT) &gt; 0);    % echo may add on top of a held line
+
+R = nan(size(tIn));
+for i = 1:numel(tIn)
+  j = find(tOut &gt; tIn(i) &amp; tOut &lt;= tIn(i) + MAX_LAG*fs, 1);
+  if ~isempty(j), R(i) = (tOut(j) - tIn(i)) / fs * 1000; end
+end
+fprintf('%d triggers, %d echoes found, %d missing\n', numel(tIn), sum(~isnan(R)), sum(isnan(R)));
+ok = ~isnan(R);  tOk = tIn(ok);  R = R(ok);
+t1 = R - T2_MS - TOUT_MS;
+s  = sort(t1);  p = @(q) s(max(1, ceil(q/100*numel(s))));
+fprintf('t1: mean %.1f  SD %.1f  median %.1f  95th %.1f  99th %.1f  range %.1f-%.1f ms\n', ...
+        mean(t1), std(t1), median(t1), p(95), p(99), s(1), s(end));
+
+figure;
+subplot(1,2,1); histogram(t1, 30); xlabel('t1 (ms)'); ylabel('count'); title('Distribution');
+subplot(1,2,2); plot(tOk/fs, t1, '.'); xlabel('time in run (s)'); ylabel('t1 (ms)');
+title('Drift check: should be flat');</pre>
+<ul><li><b>t_out</b>, the trigger hardware delay, is microseconds for a parallel port or DIO card but can be 1–4 ms with its own jitter for a USB or serial trigger box. Check yours once with an oscilloscope.</li><li><b>For phase targeting, the age of the newest sample matters more than the age of the trigger sample.</b> A phase predictor extrapolates from the newest sample. The script logs where the trigger fell inside its chunk (column 5), so you can convert: age of newest sample = age of trigger sample − (samples after trigger)/Fs. Report both.</li><li>Plot echo delay against time in the run: it should be flat. A slope means delay is accumulating [S6].</li></ul>
+
+<h3>Code: estimating t2 (a framework)</h3>
+<p>t2 depends entirely on what you compute, so this is a frame rather than a finished measurement. Put your processing into the three placeholder functions (<code>my_preprocess</code>, <code>my_feature</code>, <code>my_decide</code>) once the MEG measure is decided; the timing code stays the same. It reports each stage separately, so you can see which step to optimise.</p>
+<div class="codehead"><b>rt_t2_framework.m</b> · <a href="scripts/rt_t2_framework.m" download>download .m</a></div><pre>%% rt_t2_framework.m  --  outline for measuring t2 (computation time)
+% t2 = from "MATLAB sees the new data" to "the output command is issued".
+% It depends entirely on WHAT you compute, so this is a frame: put your
+% own processing into the three placeholder functions at the bottom and
+% keep the timing code as it is.
+%
+% Run it on the simulated source first (see rt_minimal_loop.m), but with
+% the real channel count and sampling rate, because cost scales with both.
+% Then repeat at the scanner: the acquisition load can change the result.
+
+BUF   = 'buffer://localhost:1972';
+WIN_S = 0.5;  N = 500;                  % window length, number of iterations
+STAGES = {'read', 'preprocess', 'feature', 'decide', 'output'};
+
+ft_defaults;
+hdr  = ft_read_header(BUF, 'cache', true);
+win  = round(WIN_S * hdr.Fs);
+chan = 1:hdr.nChans;                    % &lt;- your channel selection
+state = my_init(hdr);                   % filters, weights, thresholds, ...
+T = nan(N, numel(STAGES));              % ms per stage
+last = hdr.nSamples;
+
+for i = 1:N
+  ft_read_data(BUF, 'header', hdr, 'begsample', last+1, 'endsample', last+1, ...
+               'chanindx', 1, 'blocking', true, 'timeout', 5);
+  t = tic;                                                          % detection
+  hdr = ft_read_header(BUF, 'cache', true);  e = hdr.nSamples;
+  dat = ft_read_data(BUF, 'header', hdr, 'begsample', e-win+1, 'endsample', e, 'chanindx', chan);
+  T(i,1) = 1000*toc(t);
+  [dat, state] = my_preprocess(dat, state);       T(i,2) = 1000*toc(t);
+  [feat, state] = my_feature(dat, state);         T(i,3) = 1000*toc(t);
+  go = my_decide(feat, state);                    T(i,4) = 1000*toc(t);
+  if go
+    % rt_send_trigger(...);                       % the same call as in your experiment
+  end
+  T(i,5) = 1000*toc(t);
+  last = e;
+end
+
+%% Report: cumulative times -&gt; per-stage times
+dS = diff([zeros(N,1) T], 1, 2);
+for k = 1:numel(STAGES)
+  s = sort(dS(:,k));
+  fprintf('%-11s median %6.2f ms   95th %6.2f   99th %6.2f   max %6.2f\n', STAGES{k}, ...
+          median(s), s(ceil(.95*N)), s(ceil(.99*N)), s(end));
+end
+s = sort(T(:,end));
+fprintf('%-11s median %6.2f ms   95th %6.2f   99th %6.2f   max %6.2f\n', 't2 total', ...
+        median(s), s(ceil(.95*N)), s(ceil(.99*N)), s(end));
+% Rule: the 99th percentile of t2 must stay well below one chunk interval,
+% otherwise the loop falls behind and t1 grows too.
+
+%% ---- placeholders: replace with the MEG measure you decide on ---------
+function state = my_init(hdr)
+state = struct('fs', hdr.Fs);           % e.g. design filters, load a spatial filter
+end
+function [dat, state] = my_preprocess(dat, state)
+dat = dat - mean(dat, 2);               % e.g. detrend, spatial filter (w' * dat), band-pass
+end
+function [feat, state] = my_feature(dat, state)
+feat = mean(dat(:).^2);                 % e.g. alpha power, peak frequency, predicted phase
+end
+function go = my_decide(feat, state)
+go = false;                             % e.g. feat &gt; threshold, or phase within tolerance
+end</pre>
+
+<h3>Code: estimating t3 (photodiode)</h3>
+<p>The software timestamp alone cannot tell when the stimulus physically appeared. Put a small white patch in a corner of the screen, tape a photodiode over it, and wire the photodiode to a MEG <code>MISC</code> channel. Then the command trigger and the light are both on the MEG clock. A photodiode adds only ≈0.5 ms bias in Psychtoolbox’s own tests [S8].</p>
+<div class="codehead"><b>rt_t3_photodiode.m</b> · <a href="scripts/rt_t3_photodiode.m" download>download .m</a></div><pre>%% rt_t3_photodiode.m  --  measure t3 (output command -&gt; light on screen)
+% Part A runs on the STIMULUS computer (Psychtoolbox). Each trial it sends a
+% "command" trigger into STI101 and then asks for a flip that shows a white
+% patch under a photodiode. The photodiode is wired to a MEG MISC channel,
+% so both events are on the MEG clock:  t3 = photodiode onset - command trigger.
+% Part B is the offline analysis of the recorded FIF.
+% Run the two parts separately (Ctrl+Enter runs one %% section).
+
+%% ===== Part A: stimulus side (Psychtoolbox) ==============================
+CMD_VAL = 32;  N = 200;  OUTPUT = 'print';
+PsychDefaultSetup(2);
+scr = max(Screen('Screens'));
+[win, rect] = PsychImaging('OpenWindow', scr, 0);
+ifi = Screen('GetFlipInterval', win);
+Priority(MaxPriority(win));
+pd  = [rect(3)-80 rect(4)-80 rect(3) rect(4)];   % photodiode patch, bottom-right
+tFlip = nan(N, 2);
+for i = 1:N
+  WaitSecs(0.4 + 0.3*rand);             % random gaps, so commands fall anywhere in a frame
+  Screen('FillRect', win, 1, pd);
+  rt_set_line(CMD_VAL, OUTPUT);         % "MATLAB issues the output command"
+  tCmd = GetSecs;
+  vbl  = Screen('Flip', win);           % next possible refresh
+  rt_set_line(0, OUTPUT);               % reset AFTER the flip, so no pulse wait sits inside t3
+  tFlip(i,:) = [tCmd, vbl];
+  Screen('Flip', win, vbl + 3*ifi);     % patch off after ~3 frames
+end
+Priority(0); sca;
+save('rt_t3_ptb.mat', 'tFlip', 'ifi');  % vbl - tCmd = PTB's own view of the wait
+
+%% ===== Part B: offline analysis ===========================================
+DATASET = 't3_test_raw.fif';  PD_CHAN = 'MISC001';  CMD_VAL = 32;
+cfg = []; cfg.dataset = DATASET; cfg.channel = {'STI101', PD_CHAN};
+data = ft_preprocessing(cfg);  fs = data.fsample;
+sti = round(data.trial{1}(strcmp(data.label, 'STI101'), :));
+pdv = data.trial{1}(strcmp(data.label, PD_CHAN), :);
+
+cmd = find(diff([0 sti]) &gt; 0 &amp; bitand(sti, CMD_VAL) &gt; 0);
+thr = (min(pdv) + max(pdv)) / 2;                    % half-way threshold
+pon = find(diff([pdv(1) pdv] &gt; thr) == 1);          % photodiode rising edges
+
+t3 = nan(size(cmd));
+for i = 1:numel(cmd)
+  j = find(pon &gt; cmd(i) &amp; pon &lt;= cmd(i) + 0.2*fs, 1);
+  if ~isempty(j), t3(i) = (pon(j) - cmd(i)) / fs * 1000; end
+end
+t3 = t3(~isnan(t3));  s = sort(t3);
+fprintf('t3: n=%d  mean %.1f  SD %.1f  median %.1f  95th %.1f  range %.1f-%.1f ms\n', ...
+        numel(s), mean(s), std(s), median(s), s(ceil(.95*end)), s(1), s(end));
+figure; histogram(t3, 40); xlabel('t3 (ms)'); ylabel('count');
+% Expect a spread of about one refresh interval (16.7 ms at 60 Hz) on top
+% of a fixed display lag. If the photodiode polarity is inverted, use -pdv.
+
+function rt_set_line(value, mode)
+% Sets the trigger lines and returns at once (no pulse wait).
+persistent io addr
+switch mode
+  case 'print', if value, fprintf('cmd %d\n', value); end
+  case 'lpt'                            % Windows + io64; replace with your method
+    if isempty(io), io = io64; io64(io); addr = hex2dec('378'); end
+    io64(io, addr, value);
+end
+end</pre>
+<ul><li>Psychtoolbox timestamps <code>Screen('Flip')</code> at the real buffer swap, and its documentation reports jitter under 100 µs on Linux under normal conditions [S7].</li><li>Real-time priority (<code>Priority(MaxPriority(win))</code>) helps under system load [S8].</li><li>Finally, measure <b>T_total</b> directly: internal trigger → echo-driven stimulus → photodiode, all in one recording. That distribution is the one that limits your experiment.</li></ul>
+
+<h3>Jitter-aware stimulus timing (Psychtoolbox idea)</h3>
+<p>t3 is usually the biggest source of jitter, and it is not only something to measure. Do not wait until the condition is true and then flip, because you lose up to one frame. Instead, predict the time of the next achievable refresh and present only if the predicted state at that moment is on target. From the AI notes (unverified in detail; the scheduling call is standard PTB practice [S7, S8]):</p>
+<pre>% lookahead = (time to next refresh) + display lag (from the photodiode test)
+pred = est_phase + 2*pi*f*lookahead;       % predicted phase at onset
+if abs(angle(exp(1i*(pred - target)))) &lt; tol &amp;&amp; amp &gt; thr
+    Screen('DrawTexture', win, tex);
+    vbl = Screen('Flip', win, vblNext - 0.5*ifi);   % schedule the flip
+end</pre>
+<p>At 60 Hz this keeps the display error within about half a frame (±8 ms) rather than a full frame, roughly ±30° at 10 Hz (360 × 10 × 0.0083). A high-refresh projector mode shrinks this further.</p>
+
 <h3>Interactive: what does the wobble cost in phase?</h3>
+<p>Phase error ≈ 360° × f × timing error. At 10 Hz alpha, 5 ms of jitter is about 18° and 15 ms about 54°. Compare that with the error of your phase estimator: if estimation error dominates, further latency work gains little.</p>
 <div class="box calc">
 <label>Target frequency: <b id="vf">10</b> Hz</label><input type="range" id="f" min="2" max="40" step="0.5" value="10">
 <label>Chunk size: <b id="vc">30</b> ms</label><input type="range" id="c" min="28" max="100" value="30">
@@ -122,123 +725,145 @@ hdr.nSamples   % should keep growing</pre>
 <label>Measured fixed delay: <b id="vd">40</b> ms</label><input type="range" id="d" min="0" max="100" value="40">
 <div class="out" id="o"></div><div class="bar"><span id="b"></span></div></div>
 <p><small>Rough model: each variable stage adds a uniform 0–X ms; after subtracting the average, the leftover is about ± half the total spread. Real stages are not exactly uniform or independent. Use it for intuition, then measure.</small></p>
-<h3>How to measure: the trigger-echo loop</h3>
-<p>FieldTrip’s method [S6]: send a pulse into a trigger channel, detect it online through the buffer, immediately write a second pulse (different value) to the same channel, record both, and compute the time difference offline.</p>
-<pre>trigger → acquisition → buffer → MATLAB detects → echo trigger → back into the recording
-delay = (sample_echo − sample_trigger) / Fs</pre>
-<p>Check also that no triggers are missed, and plot echo sample against trigger sample to see whether delay accumulates over time [S6]. Their pulses were sent over a serial port to a parallel-port trigger input; on your system the equivalent is whichever trigger inputs you have, so adapt the wiring and channel (the AI notes name <code>STI101</code>, unverified).</p>
-<h3>Measuring the screen</h3>
-<ul><li>Put a small white square in a corner of the stimulus and tape a photodiode over it, wired to an analog channel. It records when light really appeared. A photodiode adds only ≈0.5 ms bias in PTB’s own tests [S8].</li><li>Psychtoolbox timestamps <code>Screen('Flip')</code> at the real buffer swap, and its documentation reports jitter under 100 µs on Linux under normal conditions [S7].</li><li>Setting <code>Priority</code> to real-time scheduling helps under system load [S8].</li></ul>
-<div class="box tip"><b>Rule of thumb:</b> compensate the constant lag, then shrink the jitter, then verify with a photodiode. If the final scatter is bigger than your design tolerates, accept it and sort trials by the <em>measured</em> phase afterwards.</div>
-<div class="pg"><a href="#p2">← 02</a><a href="#p4">04 MATLAB scripts →</a></div></section>
 
-<section id="p4"><h2>04 · MATLAB scripts</h2><p class="lead">From “see the data” to “compute something every chunk”.</p>
-<p>Always test with a fake source before connecting to the scanner. Start MATLAB with FieldTrip on the path: <code>addpath('your/fieldtrip'); ft_defaults</code>.</p>
-<h3>1 · Signal viewer (FieldTrip example [S10])</h3>
-<p>Two MATLAB sessions; the first writes random data into the buffer, the second displays it, updating every second.</p>
-<pre>% session 1: fake amplifier
-cfg = []; cfg.channel = 1:10; cfg.blocksize = 1; cfg.fsample = 250;
-cfg.target.dataset = 'buffer://localhost:1972';
-ft_realtime_signalproxy(cfg)
+<h3>What carries over from the FieldTrip (CTF) evaluation, and what does not</h3>
+<div class="wrapx"><table><tr><th>Item in [S6]</th><th>CTF</th><th>MEGIN</th></tr>
+<tr><td>Trigger channel</td><td><code>UPPT001</code></td><td><code>STI101</code> (sum of lines <code>STI001</code>–<code>STI016</code>)</td></tr>
+<tr><td>Streaming program</td><td><code>acq2ftx</code>, also writes trigger events</td><td><code>neuromag2ft</code>, samples only: detect edges in <code>STI101</code> yourself [S19]</td></tr>
+<tr><td>Reading shared memory (<code>shm://</code>)</td><td>possible</td><td>not applicable; read the buffer</td></tr>
+<tr><td>Data in bursts of ≈100 ms with continuous head localisation</td><td>observed with CHL on</td><td>different mechanism (cHPI signals are in the data); unknown, so test cHPI on and off</td></tr>
+<tr><td>Block size</td><td>≈70 samples in their test</td><td>≥ 28 samples (DSP packets) [S5]</td></tr>
+<tr><td>Echo method, drift check, missing-trigger check</td><td colspan="2">vendor-independent: used above</td></tr>
+<tr><td><code>ft_read_header</code> cost ≈5.7 ms; blocking reads</td><td colspan="2">vendor-independent, but measure on your computer</td></tr></table></div>
 
-% session 2: viewer
-cfg = []; cfg.blocksize = 1; cfg.dataset = 'buffer://localhost:1972';
-ft_realtime_signalviewer(cfg)</pre>
-<p>At the scanner, point <code>cfg.dataset</code> at the acquisition computer instead, e.g. <code>'buffer://sinuhe:1972'</code>.</p>
-<h3>2 · Online power spectrum [S11]</h3>
-<pre>cfg = []; cfg.blocksize = 1; cfg.foilim = [0 30];
-cfg.dataset = 'buffer://localhost:1972';
-ft_realtime_powerestimate(cfg)</pre>
-<p>Reads small chunks, estimates the spectrum per chunk, shows the average over chosen channels. A good first look at alpha.</p>
-<h3>3 · A minimal polling loop you can build on</h3>
-<p>My simplified sketch (untested; the idea follows the FieldTrip loops [S2, S6]):</p>
-<pre>buf = 'buffer://localhost:1972';
-hdr = ft_read_header(buf, 'cache', true);
-fs  = hdr.Fs;  win = round(0.5*fs);          % 500 ms window
-idx = match_str(hdr.label, ft_channelselection('MEGGRAD', hdr.label));
-prev = hdr.nSamples;  chunk = 30;
-while true
-  hdr = ft_read_header(buf, 'cache', true);
-  if hdr.nSamples >= prev + chunk &amp;&amp; hdr.nSamples >= win
-    e = hdr.nSamples;  b = e - win + 1;
-    dat = ft_read_data(buf, 'header', hdr, 'begsample', b, ...
-                       'endsample', e, 'chanindx', idx);
-    x = mean(dat, 1);  x = x - mean(x);       % crude single trace
-    alpha = bandpower(x, fs, [8 12]);        % Signal Processing Toolbox
-    prev = e;  fprintf('alpha power %.3g\n', alpha);
-  end
-  pause(0.001);                              % keep ~1 kHz polling
-end</pre>
-<ul><li>FieldTrip’s later examples replace the header read with <code>ft_poll_buffer</code> to learn how many new samples exist [S6]. Try it if the header read feels slow.</li><li>Keep the loop short. If computing takes longer than the chunk interval, you fall behind; log <code>toc</code> per iteration to see.</li><li>Averaging all gradiometers is only a placeholder. Better: a fixed weight vector from a baseline recording (05).</li></ul>
-<h3>4 · Jitter-aware stimulus timing (Psychtoolbox idea)</h3>
-<p>Do not wait until the condition is true and then flip, because you will always lose up to one frame. Instead, ask what the state will be at the <em>next</em> flip. From the AI notes (unverified in detail, standard PTB practice for the scheduling call [S7, S8]):</p>
-<pre>% lookahead = (time to next refresh) + projector lag (from photodiode)
-pred = est_phase + 2*pi*f*lookahead;       % predicted phase at onset
-if abs(angle(exp(1i*(pred - target))))  &lt; tol &amp;&amp; amp &gt; thr
-    Screen('DrawTexture', win, tex);
-    vbl = Screen('Flip', win, vblNext - 0.5*ifi);   % schedule the flip
-end</pre>
-<p>At 60 Hz this keeps the display error within about half a frame (±8 ms) rather than a full frame, which the notes translate to roughly ±30° at 10 Hz (consistent with 360 × 10 × 0.0083).</p>
-<div class="box warn"><b>Always keep a photodiode log.</b> Outside timing studies report real onset can differ from the software timestamp, so re-bin trials by measured onset [S7, S9].</div>
+<h3>Implications for a phase-dependent experiment</h3>
+<p>The phase at which the algorithm detects its target is not the phase at which the stimulus physically appears; t2 and t3 sit in between. After characterising t1, t2 and t3, evaluate the actual neural phase at the photodiode-measured onset, offline. A predictable delay can be compensated by shifting the target phase (360 × f × delay). Unpredictable variation and phase-estimation error cannot, and they set the final accuracy. If the scatter is still larger than your design tolerates, sort trials by the <em>measured</em> phase afterwards.</p>
+
+<h3>Lab measurement log</h3>
+<div class="wrapx"><table><tr><th>Date</th><th>System / software</th><th>Fs, chunk</th><th>cHPI</th><th>t1 median (95th)</th><th>t2</th><th>t3</th><th>T_total</th></tr>
+<tr><td>—</td><td>—</td><td>—</td><td>on / off</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></table></div>
 <div class="pg"><a href="#p3">← 03</a><a href="#p5">05 What to compute →</a></div></section>
 
-<section id="p5"><h2>05 · What to compute online</h2><p class="lead">Power, frequency and phase differ a lot in difficulty.</p>
+<!-- ===================================================================== 05 -->
+<section id="p5"><h2>05 · What to compute online</h2><p class="lead">Two kinds of online work: monitoring the head (part A) and closing the loop with brain signals (part B).</p>
+
+<div class="partA"><h3>Part A · Online head movement monitoring</h3>
+<p>Head movement during MEG blurs the signal and changes which brain areas each sensor sees. Watching the head position online lets the operator reposition the participant between blocks, or match the position of an earlier session [S13, S17]. It is an open loop: nothing is fed back automatically.</p>
+<figure>
+<svg class="sv" viewBox="0 0 900 220" role="img" aria-label="Head localizer data flow">
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" style="fill:var(--mut)"/></marker></defs>
+<rect class="bx" x="10" y="30" width="150" height="120" rx="10"/><text x="85" y="54" text-anchor="middle" class="b">cHPI coils</text><text x="85" y="72" text-anchor="middle" class="sm">on the head, each driven</text><text x="85" y="86" text-anchor="middle" class="sm">at its own frequency</text>
+<path d="M30,118 q8,-14 16,0 t16,0 t16,0 t16,0 t16,0 t16,0 t16,0" class="lna"/>
+<rect class="bx" x="190" y="30" width="150" height="120" rx="10"/><text x="265" y="54" text-anchor="middle" class="b">MEG + neuromag2ft</text><text x="265" y="72" text-anchor="middle" class="sm">coil signals mixed with</text><text x="265" y="86" text-anchor="middle" class="sm">brain signals, streamed</text><text x="265" y="100" text-anchor="middle" class="sm">with the digitisation file</text>
+<rect class="bxa" x="370" y="30" width="230" height="120" rx="10"/><text x="485" y="54" text-anchor="middle" class="b">ft_realtime_headlocalizer</text><text x="485" y="76" text-anchor="middle" class="sm">1 · amplitude at each coil frequency</text><text x="485" y="94" text-anchor="middle" class="sm">2 · fit one dipole per coil (rigid body)</text><text x="485" y="112" text-anchor="middle" class="sm">3 · coil positions → fiducial positions</text><text x="485" y="130" text-anchor="middle" class="sm">4 · compare with the reference position</text>
+<rect class="bx" x="630" y="30" width="260" height="120" rx="10"/><text x="760" y="54" text-anchor="middle" class="b">display</text>
+<circle cx="680" cy="95" r="14" class="gr"><animate attributeName="opacity" values="1;.35;1" dur="2s" repeatCount="indefinite"/></circle><text x="680" y="128" text-anchor="middle" class="sm">&lt; 1.5 mm</text>
+<circle cx="760" cy="95" r="14" class="or" opacity=".5"/><text x="760" y="128" text-anchor="middle" class="sm">&lt; 3 mm</text>
+<circle cx="840" cy="95" r="14" class="rd" opacity=".5"/><text x="840" y="128" text-anchor="middle" class="sm">&gt; 3 mm</text>
+<line x1="160" y1="90" x2="188" y2="90" class="ln" marker-end="url(#ar3)"/><line x1="340" y1="90" x2="368" y2="90" class="ln" marker-end="url(#ar3)"/><line x1="600" y1="90" x2="628" y2="90" class="ln" marker-end="url(#ar3)"/>
+<path d="M760,150 V190 H85 V152" class="ln" stroke-dasharray="5 4" marker-end="url(#ar3)"/><text x="420" y="208" text-anchor="middle" class="sm">operator (or participant, on a switched display) repositions the head → check again</text>
+</svg>
+<figcaption>Figure 5.1 · How the FieldTrip head localizer works with MEGIN data, following its source code [S15]. Colour limits are FieldTrip’s defaults [S14].</figcaption></figure>
+
+<h4>MEGIN is not CTF here</h4>
+<ul><li><b>CTF</b> computes the coil positions itself and writes them as channels, so the localizer only has to plot them [S15].</li><li><b>MEGIN</b> only records the coil signals, superimposed on the brain signals. The localizer has to fit them online: it computes the Fourier amplitude at each cHPI frequency and fits a dipole per coil, using the digitised coil positions as a starting point [S13, S15]. This is “relatively slow” according to the code [S15], so expect position updates about once per block (default 1 s), not every chunk.</li></ul>
+<div class="box warn"><b>FieldTrip’s pages disagree.</b> The FAQ says online monitoring “is only available for the CTF system” and offers only offline replay for Neuromag [S14]. The getting-started page and the current <code>ft_realtime_headlocalizer</code> code both include Neuromag/Elekta/MEGIN online, with <code>neuromag2ft</code> as the streamer [S13, S15]. The FAQ looks older than the code, but nobody here has tested the online MEGIN path. Test it offline first (below), then with a phantom or a volunteer.</div>
+
+<h4>Requirements on a MEGIN system</h4>
+<ol class="steps"><li><b>cHPI on</b> during the run, and all coils working well; check them first on a previously recorded file [S13].</li><li><b>Digitisation done before streaming starts.</b> <code>neuromag2ft</code> attaches the digitisation file to the buffer header [S19], and the localizer needs the digitised coil positions [S15].</li><li><b>Coil frequencies known.</b> The FieldTrip default is <code>[293 307 314 321 328]</code> Hz [S15]; your system may use others. Read them from your acquisition settings or a recorded FIF file.</li><li><b>Sampling rate and online low-pass high enough</b> to pass the coil frequencies (e.g. 1 kHz sampling).</li></ol>
+
+<h4>Code</h4>
+<pre>% Visualisation computer, while neuromag2ft streams and cHPI is ON
+cfg = [];
+cfg.dataset   = 'buffer://sinuhe:1972';       % acquisition computer
+cfg.coilfreq  = [293 307 314 321 328];        % REPLACE with your cHPI frequencies (Hz)
+cfg.blocksize = 1;                            % seconds per position update
+cfg.accuracy_green  = 0.15;                   % cm
+cfg.accuracy_orange = 0.30;                   % cm
+ft_realtime_headlocalizer(cfg)                % asks you to agree to cite Stolk et al. 2013</pre>
+<pre>% Rehearse offline first: replay a recorded MEGIN file through the localizer
+cfg = [];
+cfg.dataset      = 'previous_run_raw.fif';
+cfg.bufferdata   = 'first';                   % start from the beginning of the file
+cfg.headmovement = 'previous_run.pos';        % optional: MaxFilter head-position file
+ft_realtime_headlocalizer(cfg)</pre>
+<ul><li><b>Repositioning within a session:</b> click <b>Update</b> to mark the current coil positions; distances to them are then colour-coded [S14].</li><li><b>Between sessions:</b> each Update writes a text file; pass it as <code>cfg.template</code> next time [S14, S15].</li><li><b>Showing the participant:</b> a video switch box can put the localizer display on the screen in the shielded room so participants can reposition themselves [S13].</li><li><b>Running beside a BCI:</b> the buffer accepts several readers, so the localizer can run on one computer while your experiment reads the same buffer from another [S1]. The coil frequencies lie far above alpha; a low-pass filter removes them from your analysis.</li><li><b>Alternative:</b> MNE Scan (MNE-CPP) has a head-monitoring plugin for MEGIN data that can read from a FieldTrip buffer [S16]. Not tested here.</li><li><b>Offline,</b> head-position time series can be added as confounds in the statistics; FieldTrip reports up to 30% better sensitivity [S14].</li></ul>
+</div>
+
+<div class="partB"><h3>Part B · Online BCI and neurofeedback</h3>
+<p>Here the computed value changes what the participant experiences. The structure is always the one in Figure 3.1: features are extracted from the newest data, a decision rule or classifier turns them into a control signal, and the control signal goes to the stimulus program or another device [S12]. FieldTrip’s BCI example uses the mu-power ratio between left and right motor areas as the feature [S12].</p>
 <div class="wrapx"><table><tr><th>Quantity</th><th>Difficulty</th><th>Delay sensitivity</th><th>Beginner path</th></tr>
-<tr><td>Power (e.g. alpha)</td><td>Easy</td><td>Low: a 100–500 ms window is fine</td><td><code>ft_realtime_powerestimate</code>, or <code>bandpower</code></td></tr>
+<tr><td>Power (e.g. alpha)</td><td>Easy</td><td>Low: a 100–500 ms window is fine</td><td><code>rt_minimal_loop.m</code>, <code>ft_realtime_powerestimate</code></td></tr>
 <tr><td>Peak frequency</td><td>Easy–medium</td><td>Low</td><td>Spectrum peak in a longer window</td></tr>
+<tr><td>Classifier output (BCI)</td><td>Medium</td><td>Low–medium</td><td><code>ft_realtime_classification</code> (train, then test trials) [S12]</td></tr>
 <tr><td>Phase</td><td>Hard</td><td>High: 10 ms ≈ 36° at 10 Hz</td><td>See methods below</td></tr></table></div>
 <p><small>Phase shift = 360 × frequency × delay. So 10 Hz × 10 ms = 36°.</small></p>
-<div class="box tip"><b>Suggestion:</b> build power monitoring first. It exercises the whole chain (buffer, polling, channel selection, timing log) without phase accuracy risk. Add phase later.</div>
-<h3>Phase estimation without seeing the future</h3>
+
+<h4>Online alpha power monitoring</h4>
+<div class="box tip"><b>Recommended first closed loop.</b> Alpha power exercises the whole chain (buffer, waiting, channel selection, timing log, output) without phase-accuracy risk. <code>rt_minimal_loop.m</code> (page 03) already does a simple version; the complete alpha-monitoring script will be added when it is uploaded.</div>
+
+<h4>Phase estimation without seeing the future</h4>
 <p>A standard Hilbert transform needs data on both sides of the moment you care about; online you only have the past. Your notes list four families (<em>unverified; check the original papers</em>):</p>
 <div class="wrapx"><table><tr><th>Method</th><th>Idea</th><th>Watch out</th></tr>
 <tr><td>AR forecast + Hilbert (e.g. <code>phastimate</code>, Zrenner et al. 2018)</td><td>Filter, extrapolate the wave forward, then Hilbert</td><td>Needs good SNR; tune window and model order per person</td></tr>
 <tr><td>State-space / Kalman (SSPE, Wodeyar et al. 2021)</td><td>Track a rotating vector; gives uncertainty</td><td>Fit parameters on baseline data</td></tr>
 <tr><td>ecHT (Schreglmann et al. 2021)</td><td>Corrects Hilbert end distortion in frequency domain</td><td>Resolution limited by window</td></tr>
 <tr><td>Zero-crossing / peak timing</td><td>Predict next peak from past cycle length</td><td>Only for slow, regular rhythms</td></tr></table></div>
-<h3>Three design habits (from the notes, widely used)</h3>
-<ul><li><b>Compensate the fixed delay</b>: shift the target phase by 360 × f × delay.</li><li><b>Gate by amplitude</b>: phase is meaningless when the rhythm is weak; trigger only above a threshold.</li><li><b>Reduce 306 channels to one trace</b>: compute a weight vector offline from a 2–3 minute baseline (e.g. beamformer or ICA), then one matrix product per chunk. The notes describe this plus a noise-projection step (unverified details).</li></ul>
-<p>Your Alpha/Theta, visual-detection design is discussed at length in the notes; I deliberately left the experiment-specific parts (QUEST, Gabor rendering) out of this beginner site.</p>
+<h4>Three design habits (from the notes, widely used)</h4>
+<ul><li><b>Compensate the fixed delay</b>: shift the target phase by 360 × f × delay, using the delays measured on page 04.</li><li><b>Gate by amplitude</b>: phase is meaningless when the rhythm is weak; trigger only above a threshold.</li><li><b>Reduce 306 channels to one trace</b>: compute a weight vector offline from a 2–3 minute baseline (e.g. beamformer or ICA), then one matrix product per chunk. The notes describe this plus a noise-projection step (unverified details).</li></ul>
+<p>Benchmark the phase estimator offline on recorded data with the same delay structure before using it online.</p>
+</div>
 <div class="pg"><a href="#p4">← 04</a><a href="#p6">06 Misc →</a></div></section>
 
+<!-- ===================================================================== 06 -->
 <section id="p6"><h2>06 · Misc &amp; Python later</h2><p class="lead">Parking space for things not yet placed.</p>
 <h3>Python later</h3>
-<p>The architecture does not need to change: acquisition and buffer stay the same, only the reader changes. FieldTrip has a Python buffer client [S3]. The notes also suggest MNE-LSL/meegkit with a Lab Streaming Layer (LSL) route (unverified; I could not check those package interfaces, and the notes’ sample code should be tested before use). FieldTrip’s Neuromag page itself recommends an LSL interface for TRIUX neo [S5].</p>
+<p>The architecture does not need to change: acquisition and buffer stay the same, only the reader changes. FieldTrip has a Python buffer client [S3]. The notes also suggest MNE-LSL/meegkit with a Lab Streaming Layer (LSL) route (unverified; the notes’ sample code should be tested before use). FieldTrip’s Neuromag page itself recommends an LSL interface for TRIUX neo [S5].</p>
 <h3>Open questions for your lab</h3>
-<ul><li>Which MEGIN model and acquisition software version? Does <code>neuromag2ft</code> work as the manual describes, or is the LSL interface needed?</li><li>Measured end-to-end delay with your chunk size, cHPI on and off.</li><li>What the “about 10 minutes” streaming limit really is. Test with a long dummy run.</li><li>Which trigger input and channel for the echo test.</li></ul>
+<ul><li>Which MEGIN model and acquisition software version? Does <code>neuromag2ft</code> work as the manual describes, or is the LSL interface needed?</li><li>Measured t1, t2, t3 and T_total with your chunk size, cHPI on and off (page 04).</li><li>What the “about 10 minutes” streaming limit really is. Test with a long dummy run.</li><li>Which trigger input lines are free for the echo test, and how triggers are sent from MATLAB.</li><li>Your cHPI coil frequencies, and whether the online head localizer works with your system (page 05).</li></ul>
 <h3>Useful tools</h3>
-<ul><li><code>recording</code> / <code>playback</code> store a streamed session and replay it with original timing, so you can debug scripts without the scanner [S3].</li><li>FieldTrip page on closing the loop and pipeline plans: see the realtime index [S12].</li></ul>
+<ul><li><code>recording</code> / <code>playback</code> store a streamed session and replay it with original timing, so you can debug scripts without the scanner [S3].</li><li>The realtime index lists FieldTrip’s other realtime pages, including closing the loop [S11].</li></ul>
 <h3>Glossary</h3>
-<table><tr><th>Term</th><th>Meaning</th></tr><tr><td>Chunk</td><td>Samples sent per update</td></tr><tr><td>Header</td><td>Recording description incl. <code>nSamples</code></td></tr><tr><td>Poll</td><td>Repeatedly ask “anything new?”</td></tr><tr><td>Jitter</td><td>Trial-to-trial timing variation</td></tr><tr><td>VBL / flip</td><td>Screen refresh moment / swapping the image</td></tr><tr><td>Photodiode</td><td>Light sensor giving true onset time</td></tr></table>
+<table><tr><th>Term</th><th>Meaning</th></tr><tr><td>Chunk</td><td>Samples sent per update</td></tr><tr><td>Header</td><td>Recording description incl. <code>nSamples</code></td></tr><tr><td>Poll</td><td>Repeatedly ask “anything new?”</td></tr><tr><td>Blocking read</td><td>Ask once and wait until the data exist</td></tr><tr><td>Jitter</td><td>Trial-to-trial timing variation</td></tr><tr><td>cHPI</td><td>Continuous head position indicator coils</td></tr><tr><td>VBL / flip</td><td>Screen refresh moment / swapping the image</td></tr><tr><td>Photodiode</td><td>Light sensor giving true onset time</td></tr></table>
 <div class="pg"><a href="#p5">← 05</a><a href="#p7">07 Sources →</a></div></section>
 
+<!-- ===================================================================== 07 -->
 <section id="p7"><h2>07 · Sources</h2>
-<p class="lead">Retrieved 24 Nov 2026. Page content is summarised in my own words.</p>
-<ul>
-<li>[S1] <a href="https://www.fieldtriptoolbox.org/development/realtime/buffer/">FieldTrip: Overview of the realtime buffer</a></li>
-<li>[S2] <a href="https://www.fieldtriptoolbox.org/faq/realtime/fieldtripbuffer_gettingstarted/">FieldTrip FAQ: getting started with the realtime buffer</a></li>
-<li>[S3] <a href="https://www.fieldtriptoolbox.org/development/realtime/implementation/">FieldTrip: Specific implementations</a> (also lists buffer protocol and reference implementation pages)</li>
-<li>[S4] <a href="https://www.fieldtriptoolbox.org/faq/realtime/fieldtripbuffer_speed/">FieldTrip FAQ: how fast is the buffer</a></li>
-<li>[S5] <a href="https://www.fieldtriptoolbox.org/development/realtime/neuromag">FieldTrip: Streaming realtime data from Neuromag/Elekta/Megin</a> (rtMEG; Sudre et al., 2011, Comput Intell Neurosci)</li>
-<li>[S6] <a href="https://www.fieldtriptoolbox.org/example/realtime/realtime_evaluation/">FieldTrip: Measuring timing delay and jitter</a> (CTF-based tests)</li>
-<li>[S7] <a href="https://raw.github.com/Psychtoolbox-3/Psychtoolbox-3/beta/Psychtoolbox/PsychDocumentation/BeampositionQueries.m">Psychtoolbox: beam-position queries / flip timestamps</a></li>
-<li>[S8] <a href="https://github.com/Psychtoolbox-3/Psychtoolbox-3/blob/master/Psychtoolbox/PsychDocumentation/ECVP2010Poster_VisualTimingPrecision.pdf?raw=true">Kleiner, ECVP 2010 poster: visual timing precision in PTB-3</a></li>
-<li>[S9] <a href="https://lsr-wiki-02.mrc-cbu.cam.ac.uk/meg/StimulusDetails?action=raw">MRC CBU Cambridge MEG wiki: stimulus details and latency</a></li>
-<li>[S10] <a href="https://www.fieldtriptoolbox.org/example/realtime/ft_realtime_signalviewer/">FieldTrip: real-time signal viewer</a></li>
-<li>[S11] <a href="https://www.fieldtriptoolbox.org/example/realtime/ft_realtime_powerestimate/">FieldTrip: real-time power estimate</a></li>
-<li>[S12] <a href="https://www.fieldtriptoolbox.org/development/realtime/">FieldTrip: realtime index</a></li>
-<li>Your files: <code>rtMEG_操作員手冊.md</code> (曾至新, 2022), <code>Real-time_phase_estimation.md</code>, <code>suggestion.md</code></li>
+<p class="lead">S1–S11 retrieved 24 Nov 2026, S12–S19 on 7 Dec 2026. Page content is summarised in my own words. Clicking a citation such as <a class="cite" href="#">S1</a> in the text opens the source in a new tab.</p>
+<ul id="srclist">
+<li data-s="S1">[S1] <a href="https://www.fieldtriptoolbox.org/development/realtime/buffer/">FieldTrip: Overview of the realtime buffer</a></li>
+<li data-s="S2">[S2] <a href="https://www.fieldtriptoolbox.org/faq/realtime/fieldtripbuffer_gettingstarted/">FieldTrip FAQ: getting started with the realtime buffer</a></li>
+<li data-s="S3">[S3] <a href="https://www.fieldtriptoolbox.org/development/realtime/implementation/">FieldTrip: Specific implementations</a> (also lists buffer protocol and reference implementation pages)</li>
+<li data-s="S4">[S4] <a href="https://www.fieldtriptoolbox.org/faq/realtime/fieldtripbuffer_speed/">FieldTrip FAQ: how fast is the buffer</a></li>
+<li data-s="S5">[S5] <a href="https://www.fieldtriptoolbox.org/development/realtime/neuromag">FieldTrip: Streaming realtime data from Neuromag/Elekta/Megin</a> (rtMEG; Sudre et al., 2011, Comput Intell Neurosci)</li>
+<li data-s="S6">[S6] <a href="https://www.fieldtriptoolbox.org/example/realtime/realtime_evaluation/">FieldTrip: Measuring timing delay and jitter</a> (CTF-based tests)</li>
+<li data-s="S7">[S7] <a href="https://raw.github.com/Psychtoolbox-3/Psychtoolbox-3/beta/Psychtoolbox/PsychDocumentation/BeampositionQueries.m">Psychtoolbox: beam-position queries / flip timestamps</a></li>
+<li data-s="S8">[S8] <a href="https://github.com/Psychtoolbox-3/Psychtoolbox-3/blob/master/Psychtoolbox/PsychDocumentation/ECVP2010Poster_VisualTimingPrecision.pdf?raw=true">Kleiner, ECVP 2010 poster: visual timing precision in PTB-3</a></li>
+<li data-s="S9">[S9] <a href="https://www.fieldtriptoolbox.org/example/realtime/ft_realtime_signalviewer/">FieldTrip: real-time signal viewer</a></li>
+<li data-s="S10">[S10] <a href="https://www.fieldtriptoolbox.org/example/realtime/ft_realtime_powerestimate/">FieldTrip: real-time power estimate</a></li>
+<li data-s="S11">[S11] <a href="https://www.fieldtriptoolbox.org/development/realtime/">FieldTrip: realtime index</a></li>
+<li data-s="S12">[S12] <a href="https://www.fieldtriptoolbox.org/getting_started/realtime/bci/">FieldTrip: Getting started with BCI and neurofeedback</a></li>
+<li data-s="S13">[S13] <a href="https://www.fieldtriptoolbox.org/getting_started/realtime/headlocalizer/">FieldTrip: Getting started with real-time head localization</a></li>
+<li data-s="S14">[S14] <a href="https://www.fieldtriptoolbox.org/faq/experiment/headlocalizer/">FieldTrip FAQ: How can I monitor a subject’s head position during a MEG session?</a></li>
+<li data-s="S15">[S15] <a href="https://github.com/fieldtrip/fieldtrip/blob/master/realtime/online_meg/ft_realtime_headlocalizer.m">FieldTrip source: ft_realtime_headlocalizer.m</a></li>
+<li data-s="S16">[S16] <a href="https://mne-cpp.github.io/docs/manual/scan-headmonitoring">MNE-CPP: Real-time head monitoring in MNE Scan</a></li>
+<li data-s="S17">[S17] <a href="https://doi.org/10.1016/j.neuroimage.2012.11.047">Stolk, Todorovic, Schoffelen &amp; Oostenveld (2013), Online and offline tools for head movement compensation in MEG, NeuroImage 68:39–48</a></li>
+<li data-s="S18">[S18] <a href="https://github.com/fieldtrip/fieldtrip/blob/master/fileio/ft_read_data.m">FieldTrip source: ft_read_data.m</a> (the <code>blocking</code> and <code>timeout</code> options)</li>
+<li data-s="S19">[S19] <a href="https://github.com/fieldtrip/fieldtrip/tree/master/realtime/src/acquisition/neuromag">FieldTrip source: neuromag2ft</a> (header chunks incl. <code>isotrak</code>; no buffer events)</li>
+<li>Your files: <code>rtMEG_操作員手冊.md</code> (曾至新, 2022), <code>Real-time_phase_estimation.md</code>, <code>suggestion.md</code>, and the delay-estimation plan (Dec 2026)</li>
 <li>Further reading on timing toolboxes: <a href="https://doi.org/10.3389/fpsyg.2020.585437">Hartmann &amp; Weisz, o_ptb (Front Psychol 2020)</a></li></ul>
 <div class="pg"><a href="#p6">← 06</a><a href="#p8">08 Contribute →</a></div></section>
 
+<!-- ===================================================================== 08 -->
 <section id="p8"><h2>08 · Contribute &amp; change log</h2><p class="lead">How the lab keeps these notes correct.</p>
 <h3>How to contribute</h3>
-<ol class="steps"><li>Open the repository (<a href="https://github.com/xuyierjing-mind/rtmeg-notes">github.com/xuyierjing-mind/rtmeg-notes</a>) and create a branch.</li><li>Edit <code>index.html</code>. Each page is one <code>&lt;section id="pN"&gt;</code>; keep the order of pages 00–08.</li><li>Cite every outside fact as <code>[S#]</code> and add the source to page 07. Mark anything not checked against the original as “unverified”.</li><li>For lab measurements (page 03), write the date, system, software version, chunk size, and whether cHPI was on.</li><li>Add one line to the change log below and to <code>CHANGELOG.md</code>.</li><li>Open a pull request. One maintainer merges it, then reloads the published site to check it.</li></ol>
+<ol class="steps"><li>Open the repository (<a href="https://github.com/xuyierjing-mind/rtmeg-notes">github.com/xuyierjing-mind/rtmeg-notes</a>) and create a branch.</li><li>Edit <code>index.html</code>. Each page is one <code>&lt;section id="pN"&gt;</code>; keep the order of pages 00–08. MATLAB scripts live in <code>scripts/</code>; if you change one, paste the new version into its code box too.</li><li>Cite every outside fact as <code>[S#]</code> and add the source to page 07 with <code>data-s="S#"</code>; the citation becomes a link automatically. Mark anything not checked against the original as “unverified”.</li><li>For lab measurements (page 04), write the date, system, software version, chunk size, and whether cHPI was on.</li><li>Add one line to the change log below and to <code>CHANGELOG.md</code>.</li><li>Open a pull request. One maintainer merges it, then reloads the published site to check it.</li></ol>
 <div class="box tip"><b>Keep it beginner-level.</b> If a detail is only needed to write your own server or protocol, link to the FieldTrip page instead of copying it.</div>
 <h3>Review reminders</h3>
-<ul><li>Re-check the FieldTrip Neuromag page (S5) for changes, since it was edited in August 2026.</li><li>Confirm page 02 still matches the current operator routine.</li><li>Resolve “unverified” notes against the original papers, then remove the marker.</li></ul>
+<ul><li>Re-check the FieldTrip Neuromag page (S5) for changes, since it was edited in August 2026.</li><li>Confirm page 02 still matches the current operator routine.</li><li>Run every script in <code>scripts/</code> against the simulator and at the scanner; then remove “untested”.</li><li>Resolve “unverified” notes against the original papers, then remove the marker.</li></ul>
 <h3>Change log</h3>
 <div class="wrapx"><table><tr><th>Date</th><th>Change</th></tr>
+<tr><td>2026-12-07</td><td>Expanded 00 with animated pipeline and loop figures. Moved the internal trigger generator from 02 and the PTB timing idea from scripts to the delay page. Scripts (now 03) rewritten as a complete loop; delay page (now 04) rewritten with t1/t2/t3 code. Page 05 split into head movement monitoring and BCI/neurofeedback. Copy buttons on code, clickable citations, removed the former S9, added S12–S19. Page numbers 03 and 04 swapped, so old <code>#p3</code>/<code>#p4</code> links now point to the other page.</td></tr>
 <tr><td>2026-11-24</td><td>Added page 08 (contribute and change log).</td></tr>
 <tr><td>2026-11-24</td><td>First version: pages 00–07.</td></tr></table></div>
 <div class="pg"><a href="#p7">← 07</a><span></span></div></section>
@@ -246,9 +871,10 @@ end</pre>
 <script>
 function tg(){var r=document.documentElement,d=matchMedia('(prefers-color-scheme:dark)').matches;var cur=r.dataset.theme||(d?'dark':'light');r.dataset.theme=cur==='dark'?'light':'dark'}
 function show(){var h=(location.hash||'#p0').slice(1);if(!document.getElementById(h))h='p0';
-document.querySelectorAll('section').forEach(function(s){s.classList.toggle('on',s.id===h)});
+document.querySelectorAll('main>section').forEach(function(s){s.classList.toggle('on',s.id===h)});
 document.querySelectorAll('nav a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+h)});scrollTo(0,0)}
 addEventListener('hashchange',show);show();
+/* phase calculator */
 function g(i){return +document.getElementById(i).value}
 function calc(){var f=g('f'),c=g('c'),p=g('p'),r=g('r'),d=g('d');
 ['f','c','p','r','d'].forEach(function(i){document.getElementById('v'+i).textContent=g(i)});
@@ -256,4 +882,25 @@ var fr=1000/r,spread=c+p+fr,half=spread/2,deg=360*f*half/1000,fix=360*f*d/1000;
 document.getElementById('o').innerHTML='Fixed delay <b>'+fix.toFixed(0)+'°</b> (subtract it). Variable spread: chunk '+c+' + poll '+p+' + frame '+fr.toFixed(1)+' = <b>'+spread.toFixed(1)+' ms</b>, leaving about <b>±'+deg.toFixed(0)+'°</b>. Period at '+f+' Hz = '+(1000/f).toFixed(0)+' ms.';
 document.getElementById('b').style.width=Math.min(100,deg/180*100)+'%'}
 ['f','c','p','r','d'].forEach(function(i){document.getElementById(i).addEventListener('input',calc)});calc();
+/* copy buttons on every code block */
+document.querySelectorAll('main pre').forEach(function(pre){
+  var w=document.createElement('div');w.className='code';pre.parentNode.insertBefore(w,pre);w.appendChild(pre);
+  var b=document.createElement('button');b.className='cb';b.type='button';b.textContent='Copy';b.title='Copy the whole script';w.insertBefore(b,pre);
+  b.addEventListener('click',function(){var t=pre.innerText;
+    function done(){b.textContent='Copied ✓';b.classList.add('ok');setTimeout(function(){b.textContent='Copy';b.classList.remove('ok')},1500)}
+    function fallback(){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){b.textContent='Select & Ctrl+C'}document.body.removeChild(ta)}
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,fallback)}else{fallback()}});
+});
+/* clickable citations: [S1] or [S2, S6] -> links that open the source in a new tab */
+(function(){var src={};document.querySelectorAll('#srclist li[data-s]').forEach(function(li){var a=li.querySelector('a');if(a){src[li.dataset.s]={href:a.href,title:a.textContent}}});
+document.querySelectorAll('#srclist a, nav ~ main a[href^="http"]').forEach(function(a){a.target='_blank';a.rel='noopener'});
+var re=/\[(S\d+(?:\s*,\s*S\d+)*)\]/g,walker=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT,{acceptNode:function(n){var p=n.parentNode;if(p.closest('pre,code,#srclist,script,svg'))return NodeFilter.FILTER_REJECT;return /\[S\d+/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP}}),nodes=[];
+while(walker.nextNode())nodes.push(walker.currentNode);
+nodes.forEach(function(n){var frag=document.createDocumentFragment(),s=n.nodeValue,last=0,m;re.lastIndex=0;
+  while((m=re.exec(s))){frag.appendChild(document.createTextNode(s.slice(last,m.index)));frag.appendChild(document.createTextNode('['));
+    m[1].split(/\s*,\s*/).forEach(function(id,i){if(i)frag.appendChild(document.createTextNode(', '));var x=src[id];
+      if(x){var a=document.createElement('a');a.className='cite';a.href=x.href;a.target='_blank';a.rel='noopener';a.title=x.title;a.textContent=id;frag.appendChild(a)}else frag.appendChild(document.createTextNode(id))});
+    frag.appendChild(document.createTextNode(']'));last=re.lastIndex}
+  frag.appendChild(document.createTextNode(s.slice(last)));n.parentNode.replaceChild(frag,n)});
+})();
 </script></body></html>
